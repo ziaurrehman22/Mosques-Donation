@@ -1,8 +1,15 @@
 import { createContext, useCallback, useState } from 'react';
-import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
 import { generateId } from '../utils/currency';
 
 export const ToastContext = createContext(null);
+
+const TOAST_ICONS = {
+  success: CheckCircle2,
+  error: XCircle,
+  warning: AlertTriangle,
+  info: Info,
+};
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
@@ -11,25 +18,37 @@ export function ToastProvider({ children }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const showToast = useCallback((message, type = 'success', duration = 3500) => {
+  const showToast = useCallback((message, type = 'success', duration = 3600) => {
     const id = generateId('toast');
-    setToasts((prev) => [...prev, { id, message, type }]);
+    setToasts((prev) => [...prev.slice(-3), { id, message, type, duration }]);
     window.setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), duration);
   }, []);
 
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div className="toast-container" aria-live="polite">
-        {toasts.map((toast) => (
-          <div key={toast.id} className={`toast ${toast.type}`}>
-            {toast.type === 'error' ? <AlertCircle size={18} /> : toast.type === 'info' ? <Info size={18} /> : <CheckCircle2 size={18} />}
-            <span style={{ flex: 1 }}>{toast.message}</span>
-            <button type="button" onClick={() => removeToast(toast.id)} aria-label="Close" style={{ color: 'rgba(255,255,255,0.75)', display: 'flex' }}>
-              <X size={15} />
-            </button>
-          </div>
-        ))}
+      <div className="toast-container" aria-live="polite" aria-atomic="false">
+        {toasts.map((toast) => {
+          const Icon = TOAST_ICONS[toast.type] || Info;
+          return (
+            <div key={toast.id} className={`toast toast-${toast.type}`} role="status">
+              <Icon size={18} className="toast-icon" />
+              <span className="toast-message">{toast.message}</span>
+              <button
+                type="button"
+                className="toast-close"
+                onClick={() => removeToast(toast.id)}
+                aria-label="Close alert"
+              >
+                <X size={15} />
+              </button>
+              <span
+                className="toast-progress"
+                style={{ animationDuration: `${toast.duration}ms` }}
+              />
+            </div>
+          );
+        })}
       </div>
     </ToastContext.Provider>
   );

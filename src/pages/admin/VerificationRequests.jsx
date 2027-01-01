@@ -1,20 +1,55 @@
-import { useState } from 'react';
 import { CheckCircle2, XCircle, FileText, MapPin, Phone, Mail, Landmark, Smartphone, Trash2 } from 'lucide-react';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
 import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
-import Modal from '../../components/common/Modal';
 import EmptyState from '../../components/common/EmptyState';
 import { useMosques } from '../../hooks/useMosques';
 import { useToast } from '../../hooks/useToast';
+import { useConfirm } from '../../hooks/useConfirm';
 import { formatDate } from '../../utils/currency';
 import { ADMIN_NAV } from './adminNav';
 
 export default function VerificationRequests() {
   const { mosques, updateMosqueStatus, deleteMosque } = useMosques();
   const { showToast } = useToast();
-  const [deleting, setDeleting] = useState(null);
+  const confirm = useConfirm();
   const pending = mosques.filter((m) => m.status === 'Pending Verification');
+
+  const handleApprove = async (m) => {
+    const ok = await confirm({
+      title: 'Approve Mosque?',
+      message: `Mark "${m.name}" as Verified and allow it to accept donations?`,
+      confirmText: 'Approve & Verify',
+      variant: 'primary',
+    });
+    if (!ok) return;
+    updateMosqueStatus(m.id, 'Verified');
+    showToast(`${m.name} approved & verified!`, 'success');
+  };
+
+  const handleReject = async (m) => {
+    const ok = await confirm({
+      title: 'Reject Request?',
+      message: `Reject the verification request for "${m.name}"?`,
+      confirmText: 'Reject',
+      variant: 'warning',
+    });
+    if (!ok) return;
+    updateMosqueStatus(m.id, 'Rejected');
+    showToast(`${m.name} rejected.`, 'warning');
+  };
+
+  const handleDelete = async (m) => {
+    const ok = await confirm({
+      title: 'Delete Verification Request?',
+      message: `Permanently delete "${m.name}" and its verification request? This cannot be undone.`,
+      confirmText: 'Delete',
+      variant: 'danger',
+    });
+    if (!ok) return;
+    deleteMosque(m.id);
+    showToast('Verification request deleted.', 'info');
+  };
 
   return (
     <DashboardLayout roleLabel="Super Admin" navItems={ADMIN_NAV} pageTitle="Verification Requests">
@@ -29,9 +64,9 @@ export default function VerificationRequests() {
                   <div className="flex items-center gap-3 flex-wrap text-xs text-secondary"><span className="flex items-center gap-1"><MapPin size={12} /> {m.area}, {m.city}</span><span>{formatDate(m.createdAt)}</span><span>Reg: {m.registrationNumber}</span></div>
                 </div>
                 <div className="flex gap-2 flex-wrap">
-                  <Button variant="primary" size="sm" onClick={() => { updateMosqueStatus(m.id, 'Verified'); showToast('Approved & Verified!', 'success'); }}><CheckCircle2 size={14} /> Approve</Button>
-                  <Button variant="ghost" size="sm" onClick={() => { updateMosqueStatus(m.id, 'Rejected'); showToast('Rejected.', 'info'); }}><XCircle size={14} /> Reject</Button>
-                  <Button variant="danger" size="sm" onClick={() => setDeleting(m)}><Trash2 size={14} /> Delete</Button>
+                  <Button variant="primary" size="sm" onClick={() => handleApprove(m)}><CheckCircle2 size={14} /> Approve</Button>
+                  <Button variant="ghost" size="sm" onClick={() => handleReject(m)}><XCircle size={14} /> Reject</Button>
+                  <Button variant="danger" size="sm" onClick={() => handleDelete(m)}><Trash2 size={14} /> Delete</Button>
                 </div>
               </div>
               <p className="text-sm text-secondary mb-3">{m.description}</p>
@@ -46,7 +81,7 @@ export default function VerificationRequests() {
                   <div className="grid-3 text-xs" style={{ gap: '8px 14px' }}>
                     <div><div className="text-secondary">Bank / Wallet</div><div className="font-semibold">{m.bankAccount.bankName}</div></div>
                     <div><div className="text-secondary">Account Title</div><div className="font-semibold">{m.bankAccount.accountTitle}</div></div>
-                    <div><div className="text-secondary">Account / IBAN</div><div className="font-semibold" style={{ wordBreak: 'break-all' }}>{m.bankAccount.accountNumber}</div></div>
+                    <div><div className="text-secondary">Account / IBAN</div><div className="font-semibold">{m.bankAccount.accountNumber}</div></div>
                     <div><div className="text-secondary">Registered Mobile</div><div className="font-semibold text-primary flex items-center gap-1"><Smartphone size={13} /> {m.bankAccount.registeredMobile}</div></div>
                     {m.bankAccount.branchName && <div><div className="text-secondary">Branch</div><div className="font-medium">{m.bankAccount.branchName}</div></div>}
                     {m.bankAccount.accountHolderCnic && <div><div className="text-secondary">Holder CNIC</div><div className="font-medium">{m.bankAccount.accountHolderCnic}</div></div>}
@@ -57,9 +92,6 @@ export default function VerificationRequests() {
           ))}
         </div>
       )}
-      <Modal isOpen={Boolean(deleting)} onClose={() => setDeleting(null)} title="Delete Request" footer={<><Button variant="ghost" onClick={() => setDeleting(null)}>Cancel</Button><Button variant="danger" onClick={() => { deleteMosque(deleting.id); setDeleting(null); showToast('Deleted.', 'info'); }}>Delete</Button></>}>
-        <p className="text-sm text-secondary">Permanently remove <strong>{deleting?.name}</strong>?</p>
-      </Modal>
     </DashboardLayout>
   );
 }

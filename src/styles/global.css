@@ -70,3 +70,59 @@ h1, h2, h3, h4, h5, h6 { font-weight: 600; line-height: 1.25; color: var(--color
 .app-layout { min-height: 100vh; display: flex; flex-direction: column; }
 .app-main { flex: 1; }
 :focus-visible { outline: 2px solid var(--color-secondary); outline-offset: 2px; }
+
+/* Custom Minimal Scrollbars */
+html, body, .modal-panel, .table-wrap, .tabs {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(7, 91, 70, 0.28) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(7, 91, 70, 0.26);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(7, 91, 70, 0.48);
+}
+
+.sidebar-nav {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.sidebar-nav::-webkit-scrollbar {
+  width: 5px;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.2);
+  border-radius: 9999px;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(198, 161, 91, 0.55);
+}
+
+/* Smooth horizontal tab bar without ugly bars on mobile */
+.tabs {
+  -webkit-overflow-scrolling: touch;
+}
+
+.tabs::-webkit-scrollbar {
+  height: 4px;
+}
+
+/* Prevent long emails/IBANs from causing horizontal overflow */
+.card, .data-table td, .activity-item {
+  overflow-wrap: anywhere;
+}

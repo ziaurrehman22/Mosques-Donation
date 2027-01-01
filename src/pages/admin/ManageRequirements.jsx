@@ -6,6 +6,7 @@ import Select from '../../components/common/Select';
 import Badge, { getStatusBadgeVariant } from '../../components/common/Badge';
 import { useMosques } from '../../hooks/useMosques';
 import { useToast } from '../../hooks/useToast';
+import { useConfirm } from '../../hooks/useConfirm';
 import { REQUIREMENT_STATUSES } from '../../utils/constants';
 import { calculateProgress, formatPKR } from '../../utils/currency';
 import { ADMIN_NAV } from './adminNav';
@@ -13,8 +14,33 @@ import { ADMIN_NAV } from './adminNav';
 export default function AdminManageRequirements() {
   const { mosques, requirements, updateRequirement, deleteRequirement } = useMosques();
   const { showToast } = useToast();
+  const confirm = useConfirm();
   const [statusFilter, setStatusFilter] = useState('');
   const rows = statusFilter ? requirements.filter((r) => r.status === statusFilter) : requirements;
+
+  const setStatus = async (r, status, variant = 'primary') => {
+    const ok = await confirm({
+      title: `Mark Requirement as ${status}?`,
+      message: `Update "${r.title}" status to ${status}?`,
+      confirmText: status === 'Active' ? 'Approve' : status,
+      variant,
+    });
+    if (!ok) return;
+    updateRequirement(r.id, { status });
+    showToast(`Requirement marked as ${status}.`, status === 'Rejected' ? 'warning' : 'success');
+  };
+
+  const handleDelete = async (r) => {
+    const ok = await confirm({
+      title: 'Delete Requirement?',
+      message: `Permanently delete "${r.title}"?`,
+      confirmText: 'Delete',
+      variant: 'danger',
+    });
+    if (!ok) return;
+    deleteRequirement(r.id);
+    showToast('Requirement deleted.', 'info');
+  };
 
   const columns = [
     { key: 'title', label: 'Requirement', render: (r) => <div><div className="font-medium">{r.title}</div><div className="text-xs text-secondary">{r.category}</div></div> },
@@ -26,10 +52,10 @@ export default function AdminManageRequirements() {
       label: 'Actions',
       render: (r) => (
         <div className="flex gap-2">
-          {r.status === 'Pending' && <button type="button" className="btn btn-soft btn-sm btn-icon" onClick={() => { updateRequirement(r.id, { status: 'Active' }); showToast('Activated!', 'success'); }}><Check size={14} /></button>}
-          {r.status === 'Active' && <button type="button" className="btn btn-soft btn-sm btn-icon" onClick={() => { updateRequirement(r.id, { status: 'Completed' }); showToast('Completed!', 'success'); }}><CheckCircle2 size={14} /></button>}
-          {r.status !== 'Rejected' && <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => { updateRequirement(r.id, { status: 'Rejected' }); showToast('Rejected.', 'info'); }}><X size={14} /></button>}
-          <button type="button" className="btn btn-danger btn-sm btn-icon" onClick={() => { deleteRequirement(r.id); showToast('Deleted.', 'info'); }}><Trash2 size={14} /></button>
+          {r.status === 'Pending' && <button type="button" className="btn btn-soft btn-sm btn-icon" onClick={() => setStatus(r, 'Active', 'primary')} title="Approve"><Check size={14} /></button>}
+          {r.status === 'Active' && <button type="button" className="btn btn-soft btn-sm btn-icon" onClick={() => setStatus(r, 'Completed', 'primary')} title="Mark Completed"><CheckCircle2 size={14} /></button>}
+          {r.status !== 'Rejected' && <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => setStatus(r, 'Rejected', 'warning')} title="Reject"><X size={14} /></button>}
+          <button type="button" className="btn btn-danger btn-sm btn-icon" onClick={() => handleDelete(r)} title="Delete"><Trash2 size={14} /></button>
         </div>
       ),
     },

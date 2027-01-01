@@ -6,23 +6,23 @@ import Badge, { getStatusBadgeVariant } from '../../components/common/Badge';
 import Input from '../../components/common/Input';
 import Select from '../../components/common/Select';
 import Button from '../../components/common/Button';
-import Modal from '../../components/common/Modal';
 import EmptyState from '../../components/common/EmptyState';
 import { useAuth } from '../../hooks/useAuth';
 import { useMosques } from '../../hooks/useMosques';
 import { useToast } from '../../hooks/useToast';
-import { PAKISTANI_CITIES } from '../../utils/constants';
+import { useConfirm } from '../../hooks/useConfirm';
+import { PAKISTANI_CITIES, ROLES } from '../../utils/constants';
 import { COMMITTEE_NAV } from './committeeNav';
 
 export default function MyMosque() {
-  const { currentUser, logout } = useAuth();
+  const { currentUser, updateProfile } = useAuth();
   const { mosques, updateMosque, deleteMosque } = useMosques();
   const { showToast } = useToast();
+  const confirm = useConfirm();
   const navigate = useNavigate();
 
   const mosque = mosques.find((m) => m.id === currentUser?.mosqueId);
   const [editing, setEditing] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [form, setForm] = useState({
     name: mosque?.name || '', city: mosque?.city || '', area: mosque?.area || '', address: mosque?.address || '',
     description: mosque?.description || '', contactNumber: mosque?.contactNumber || '',
@@ -30,6 +30,20 @@ export default function MyMosque() {
   });
 
   if (!mosque) return <DashboardLayout roleLabel="Mosque Committee" navItems={COMMITTEE_NAV} pageTitle="My Mosque"><EmptyState title="No mosque linked" /></DashboardLayout>;
+
+  const handleDeleteMosque = async () => {
+    const ok = await confirm({
+      title: 'Remove Mosque?',
+      message: `Permanently remove "${mosque.name}" and all of its requirements? This cannot be undone.`,
+      confirmText: 'Remove Mosque',
+      variant: 'danger',
+    });
+    if (!ok) return;
+    deleteMosque(mosque.id);
+    updateProfile({ role: ROLES.DONOR, mosqueId: null });
+    showToast('Mosque removed.', 'info');
+    navigate('/');
+  };
 
   return (
     <DashboardLayout roleLabel="Mosque Committee" navItems={COMMITTEE_NAV} pageTitle="My Mosque">
@@ -44,14 +58,14 @@ export default function MyMosque() {
             </div>
             <div className="flex gap-2">
               <Button variant="outline-white" size="sm" onClick={() => setEditing((v) => !v)}><Edit3 size={14} /> {editing ? 'Cancel' : 'Edit'}</Button>
-              <Button variant="danger" size="sm" onClick={() => setConfirmDelete(true)}><Trash2 size={14} /> Remove</Button>
+              <Button variant="danger" size="sm" onClick={handleDeleteMosque}><Trash2 size={14} /> Remove</Button>
             </div>
           </div>
         </div>
       </div>
 
       {editing ? (
-        <form onSubmit={(e) => { e.preventDefault(); updateMosque(mosque.id, { ...form, shortDescription: form.description.slice(0, 120) }); setEditing(false); showToast('Updated!', 'success'); }} className="card card-body flex-col gap-4">
+        <form onSubmit={(e) => { e.preventDefault(); updateMosque(mosque.id, { ...form, shortDescription: form.description.slice(0, 120) }); setEditing(false); showToast('Mosque updated!', 'success'); }} className="card card-body flex-col gap-4">
           <div className="form-grid-2">
             <Input label="Name" name="name" required value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} />
             <Select label="City" name="city" required options={PAKISTANI_CITIES} value={form.city} onChange={(e) => setForm((p) => ({ ...p, city: e.target.value }))} />
@@ -77,17 +91,13 @@ export default function MyMosque() {
               <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: 8, marginTop: 4 }} className="flex-col gap-1 text-xs">
                 <div><span className="text-secondary">Bank:</span> <strong>{mosque.bankAccount.bankName}</strong></div>
                 <div><span className="text-secondary">Title:</span> {mosque.bankAccount.accountTitle}</div>
-                <div style={{ wordBreak: 'break-all' }}><span className="text-secondary">Account/IBAN:</span> {mosque.bankAccount.accountNumber}</div>
+                <div><span className="text-secondary">Account/IBAN:</span> {mosque.bankAccount.accountNumber}</div>
                 <div><span className="text-secondary">Registered Mobile:</span> <strong>{mosque.bankAccount.registeredMobile}</strong></div>
               </div>
             )}
           </div>
         </div>
       )}
-
-      <Modal isOpen={confirmDelete} onClose={() => setConfirmDelete(false)} title="Remove Mosque" footer={<><Button variant="ghost" onClick={() => setConfirmDelete(false)}>Cancel</Button><Button variant="danger" onClick={() => { deleteMosque(mosque.id); setConfirmDelete(false); logout(); showToast('Mosque removed.', 'info'); navigate('/'); }}>Delete</Button></>}>
-        <p className="text-sm text-secondary">Permanently remove <strong>{mosque.name}</strong> and its requirements?</p>
-      </Modal>
     </DashboardLayout>
   );
 }

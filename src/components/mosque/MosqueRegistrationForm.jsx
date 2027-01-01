@@ -5,16 +5,21 @@ import Select from '../common/Select';
 import Button from '../common/Button';
 import { PAKISTANI_BANKS, PAKISTANI_CITIES } from '../../utils/constants';
 import { validateMosqueRegistration } from '../../utils/validation';
+import { compressImageFile } from '../../utils/image';
+import { useConfirm } from '../../hooks/useConfirm';
+import { useToast } from '../../hooks/useToast';
 
 const INITIAL_FORM = {
   mosqueName: '', registrationNumber: '', city: '', area: '', address: '', description: '',
   profilePreview: '', coverPreview: '', presidentName: '', representativeName: '',
   contactNumber: '', contactEmail: '', bankName: '', accountTitle: '', accountNumber: '',
   branchName: '', accountHolderCnic: '', accountHolderMobile: '',
-  accountEmail: '', password: '', confirmPassword: '', certificateName: '', supportingDocName: '',
+  certificateName: '', supportingDocName: '',
 };
 
 export default function MosqueRegistrationForm({ onSuccess }) {
+  const confirm = useConfirm();
+  const { showToast } = useToast();
   const [form, setForm] = useState(INITIAL_FORM);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -24,12 +29,15 @@ export default function MosqueRegistrationForm({ onSuccess }) {
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: '' }));
   };
 
-  const handleImageUpload = (field) => (e) => {
+  const handleImageUpload = (field) => async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => setForm((prev) => ({ ...prev, [field]: reader.result }));
-    reader.readAsDataURL(file);
+    try {
+      const compressed = await compressImageFile(file, field === 'coverPreview' ? 1000 : 600, 0.72);
+      setForm((prev) => ({ ...prev, [field]: compressed }));
+    } catch {
+      // ignore invalid image
+    }
   };
 
   const handleDocUpload = (field) => (e) => {
@@ -37,16 +45,28 @@ export default function MosqueRegistrationForm({ onSuccess }) {
     if (file) setForm((prev) => ({ ...prev, [field]: file.name }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const errs = validateMosqueRegistration(form);
     if (Object.keys(errs).length) {
       setErrors(errs);
+      showToast('Please fix the highlighted fields before submitting.', 'error');
       document.getElementsByName(Object.keys(errs)[0])?.[0]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
+    const ok = await confirm({
+      title: 'Submit Mosque Registration?',
+      message: `Send verification request for "${form.mosqueName}" with bank "${form.bankName}" and registered mobile "${form.accountHolderMobile}"?`,
+      confirmText: 'Submit Request',
+      variant: 'primary',
+    });
+    if (!ok) return;
     setSubmitting(true);
-    window.setTimeout(() => { onSuccess(form); setSubmitting(false); }, 250);
+    try {
+      await onSuccess(form);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -112,18 +132,7 @@ export default function MosqueRegistrationForm({ onSuccess }) {
       </div>
 
       <div className="card card-body">
-        <h3 className="mb-4" style={{ color: 'var(--color-dark-green)' }}>4. Login Account</h3>
-        <div className="flex-col gap-4">
-          <Input label="Login Email" name="accountEmail" type="email" required value={form.accountEmail} onChange={handleChange('accountEmail')} error={errors.accountEmail} />
-          <div className="form-grid-2">
-            <Input label="Password" name="password" type="password" required value={form.password} onChange={handleChange('password')} error={errors.password} />
-            <Input label="Confirm Password" name="confirmPassword" type="password" required value={form.confirmPassword} onChange={handleChange('confirmPassword')} error={errors.confirmPassword} />
-          </div>
-        </div>
-      </div>
-
-      <div className="card card-body">
-        <h3 className="mb-4" style={{ color: 'var(--color-dark-green)' }}>5. Documents (Optional)</h3>
+        <h3 className="mb-4" style={{ color: 'var(--color-dark-green)' }}>4. Documents (Optional)</h3>
         <div className="form-grid-2">
           <label className="upload-box">
             <input type="file" onChange={handleDocUpload('certificateName')} style={{ display: 'none' }} />

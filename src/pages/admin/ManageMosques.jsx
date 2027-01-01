@@ -5,25 +5,49 @@ import DataTable from '../../components/dashboard/DataTable';
 import SearchBar from '../../components/common/SearchBar';
 import Select from '../../components/common/Select';
 import Modal from '../../components/common/Modal';
-import Button from '../../components/common/Button';
 import Badge, { getStatusBadgeVariant } from '../../components/common/Badge';
 import { useMosques } from '../../hooks/useMosques';
 import { useToast } from '../../hooks/useToast';
+import { useConfirm } from '../../hooks/useConfirm';
 import { MOSQUE_STATUSES } from '../../utils/constants';
 import { ADMIN_NAV } from './adminNav';
 
 export default function ManageMosques() {
   const { mosques, updateMosqueStatus, deleteMosque } = useMosques();
   const { showToast } = useToast();
+  const confirm = useConfirm();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [viewing, setViewing] = useState(null);
-  const [deleting, setDeleting] = useState(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return mosques.filter((m) => (!q || `${m.name} ${m.city} ${m.area}`.toLowerCase().includes(q)) && (!statusFilter || m.status === statusFilter));
   }, [mosques, search, statusFilter]);
+
+  const changeStatus = async (m, status, variant = 'primary') => {
+    const ok = await confirm({
+      title: `Mark Mosque as ${status}?`,
+      message: `Update "${m.name}" status to ${status}?`,
+      confirmText: status === 'Verified' ? 'Approve' : status,
+      variant,
+    });
+    if (!ok) return;
+    updateMosqueStatus(m.id, status);
+    showToast(`${m.name} marked as ${status}.`, status === 'Verified' ? 'success' : 'warning');
+  };
+
+  const handleDelete = async (m) => {
+    const ok = await confirm({
+      title: 'Delete Mosque?',
+      message: `Permanently delete "${m.name}" and all of its requirements? This cannot be undone.`,
+      confirmText: 'Delete',
+      variant: 'danger',
+    });
+    if (!ok) return;
+    deleteMosque(m.id);
+    showToast('Mosque deleted.', 'info');
+  };
 
   const columns = [
     { key: 'name', label: 'Mosque', render: (m) => <div><div className="font-semibold">{m.name}</div><div className="text-xs text-secondary">{m.area}, {m.city}</div></div> },
@@ -34,11 +58,11 @@ export default function ManageMosques() {
       label: 'Actions',
       render: (m) => (
         <div className="flex gap-2">
-          <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => setViewing(m)}><Eye size={15} /></button>
-          {m.status !== 'Verified' && <button type="button" className="btn btn-soft btn-sm btn-icon" onClick={() => { updateMosqueStatus(m.id, 'Verified'); showToast('Verified!', 'success'); }}><Check size={15} /></button>}
-          {m.status !== 'Rejected' && <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => { updateMosqueStatus(m.id, 'Rejected'); showToast('Rejected.', 'info'); }}><X size={15} /></button>}
-          {m.status === 'Verified' && <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => { updateMosqueStatus(m.id, 'Suspended'); showToast('Suspended.', 'info'); }}><Ban size={15} /></button>}
-          <button type="button" className="btn btn-danger btn-sm btn-icon" onClick={() => setDeleting(m)}><Trash2 size={15} /></button>
+          <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => setViewing(m)} title="View details"><Eye size={15} /></button>
+          {m.status !== 'Verified' && <button type="button" className="btn btn-soft btn-sm btn-icon" onClick={() => changeStatus(m, 'Verified', 'primary')} title="Approve"><Check size={15} /></button>}
+          {m.status !== 'Rejected' && <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => changeStatus(m, 'Rejected', 'warning')} title="Reject"><X size={15} /></button>}
+          {m.status === 'Verified' && <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => changeStatus(m, 'Suspended', 'warning')} title="Suspend"><Ban size={15} /></button>}
+          <button type="button" className="btn btn-danger btn-sm btn-icon" onClick={() => handleDelete(m)} title="Delete"><Trash2 size={15} /></button>
         </div>
       ),
     },
@@ -68,16 +92,13 @@ export default function ManageMosques() {
                 <div className="grid-2 text-xs" style={{ gap: '8px 14px' }}>
                   <div><span className="text-secondary">Bank:</span> <strong>{viewing.bankAccount.bankName}</strong></div>
                   <div><span className="text-secondary">Title:</span> <strong>{viewing.bankAccount.accountTitle}</strong></div>
-                  <div><span className="text-secondary">Account / IBAN:</span> <strong style={{ wordBreak: 'break-all' }}>{viewing.bankAccount.accountNumber}</strong></div>
+                  <div><span className="text-secondary">Account / IBAN:</span> <strong>{viewing.bankAccount.accountNumber}</strong></div>
                   <div className="flex items-center gap-1"><Smartphone size={12} className="text-primary" /> <strong>{viewing.bankAccount.registeredMobile}</strong></div>
                 </div>
               </div>
             )}
           </div>
         )}
-      </Modal>
-      <Modal isOpen={Boolean(deleting)} onClose={() => setDeleting(null)} title="Delete Mosque" footer={<><Button variant="ghost" onClick={() => setDeleting(null)}>Cancel</Button><Button variant="danger" onClick={() => { deleteMosque(deleting.id); setDeleting(null); showToast('Deleted.', 'info'); }}>Delete</Button></>}>
-        <p className="text-sm text-secondary">Delete <strong>{deleting?.name}</strong> and its requirements?</p>
       </Modal>
     </DashboardLayout>
   );

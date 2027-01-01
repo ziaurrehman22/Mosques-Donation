@@ -5,6 +5,7 @@ import Footer from './components/common/Footer';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 
 import { ToastProvider } from './context/ToastContext';
+import { ConfirmProvider } from './context/ConfirmContext';
 import { AuthProvider } from './context/AuthContext';
 import { MosqueProvider } from './context/MosqueContext';
 import { DonationProvider } from './context/DonationContext';
@@ -78,7 +79,8 @@ export default function App() {
   return (
     <BrowserRouter>
       <ToastProvider>
-        <AuthProvider>
+        <ConfirmProvider>
+          <AuthProvider>
           <MosqueProvider>
             <DonationProvider>
               <ScrollToTop />
@@ -94,7 +96,7 @@ export default function App() {
                 <Route path="/contact" element={<PublicLayout><Contact /></PublicLayout>} />
 
                 <Route path="/login" element={<PublicLayout><Login /></PublicLayout>} />
-                <Route path="/register-mosque" element={<PublicLayout><RegisterMosque /></PublicLayout>} />
+                <Route path="/register-mosque" element={<ProtectedRoute><PublicLayout><RegisterMosque /></PublicLayout></ProtectedRoute>} />
                 <Route path="/forgot-password" element={<PublicLayout><ForgotPassword /></PublicLayout>} />
 
                 <Route path="/committee" element={<ProtectedRoute allowedRoles={[ROLES.COMMITTEE]}><CommitteeDashboard /></ProtectedRoute>} />
@@ -128,7 +130,8 @@ export default function App() {
               </Routes>
             </DonationProvider>
           </MosqueProvider>
-        </AuthProvider>
+          </AuthProvider>
+        </ConfirmProvider>
       </ToastProvider>
     </BrowserRouter>
   );

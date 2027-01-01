@@ -60,7 +60,7 @@ export default function DonationForm({ form, errors, mosques, requirements, onCh
       </div>
 
       <Button type="submit" variant="primary" size="lg" className="w-full" disabled={submitting}>
-        {submitting ? 'Submitting...' : `Submit Donation (${formatPKR(form.amount || 0)})`}
+        {submitting ? 'Submitting...' : Number(form.amount) > 0 ? `Submit Donation (${formatPKR(form.amount)})` : 'Submit Donation'}
       </Button>
     </form>
   );

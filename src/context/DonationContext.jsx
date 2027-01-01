@@ -1,22 +1,46 @@
 import { createContext, useCallback, useEffect, useState } from 'react';
-import { DUMMY_DONATIONS, DUMMY_NOTIFICATIONS } from '../data/initialData';
 import { STORAGE_KEYS } from '../utils/constants';
 import { generateId } from '../utils/currency';
 import { loadFromStorage, saveToStorage } from '../utils/localStorage';
 import { useMosques } from '../hooks/useMosques';
 import { broadcastChange, subscribeRealtime } from '../services/realtime';
+import {
+  COLLECTIONS,
+  patchDocument,
+  removeDocument,
+  saveDocument,
+  subscribeCollection,
+} from '../services/firestore';
 
 export const DonationContext = createContext(null);
 
 export function DonationProvider({ children }) {
   const { applyDonationToRequirement, getMosqueById, getRequirementById } = useMosques();
-  const [donations, setDonations] = useState(() => loadFromStorage(STORAGE_KEYS.DONATIONS, DUMMY_DONATIONS));
-  const [notifications, setNotifications] = useState(() => loadFromStorage(STORAGE_KEYS.NOTIFICATIONS, DUMMY_NOTIFICATIONS));
+  const [donations, setDonations] = useState(() => loadFromStorage(STORAGE_KEYS.DONATIONS, []));
+  const [notifications, setNotifications] = useState(() => loadFromStorage(STORAGE_KEYS.NOTIFICATIONS, []));
 
-  useEffect(() => subscribeRealtime((msg) => {
-    if (msg.key === STORAGE_KEYS.DONATIONS) setDonations(loadFromStorage(STORAGE_KEYS.DONATIONS, []));
-    if (msg.key === STORAGE_KEYS.NOTIFICATIONS) setNotifications(loadFromStorage(STORAGE_KEYS.NOTIFICATIONS, []));
-  }), []);
+  // Real-time Firestore listeners + BroadcastChannel sync
+  useEffect(() => {
+    const unsubDonations = subscribeCollection(COLLECTIONS.DONATIONS, (items) => {
+      const sorted = [...items].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      setDonations(sorted);
+      saveToStorage(STORAGE_KEYS.DONATIONS, sorted);
+    });
+    const unsubNotifs = subscribeCollection(COLLECTIONS.NOTIFICATIONS, (items) => {
+      const sorted = [...items].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      setNotifications(sorted);
+      saveToStorage(STORAGE_KEYS.NOTIFICATIONS, sorted);
+    });
+    const unsubTab = subscribeRealtime((msg) => {
+      if (msg.key === STORAGE_KEYS.DONATIONS) setDonations(loadFromStorage(STORAGE_KEYS.DONATIONS, []));
+      if (msg.key === STORAGE_KEYS.NOTIFICATIONS) setNotifications(loadFromStorage(STORAGE_KEYS.NOTIFICATIONS, []));
+    });
+    return () => {
+      unsubDonations();
+      unsubNotifs();
+      unsubTab();
+    };
+  }, []);
 
   const persistDonations = (updater) => {
     setDonations((prev) => {
@@ -57,6 +81,7 @@ export function DonationProvider({ children }) {
       status: 'Pending Approval',
     };
     persistDonations((prev) => [record, ...prev]);
+    saveDocument(COLLECTIONS.DONATIONS, record.id, record);
 
     const mosque = getMosqueById(payload.mosqueId);
     const newNotifs = [{
@@ -79,6 +104,7 @@ export function DonationProvider({ children }) {
       });
     }
     persistNotifications((prev) => [...newNotifs, ...prev]);
+    newNotifs.forEach((n) => saveDocument(COLLECTIONS.NOTIFICATIONS, n.id, n));
     return record;
   }, [getMosqueById]);
 
@@ -86,6 +112,7 @@ export function DonationProvider({ children }) {
     const target = donations.find((d) => d.id === donationId);
     if (!target || target.status === 'Approved') return;
     persistDonations((prev) => prev.map((d) => (d.id === donationId ? { ...d, status: 'Approved' } : d)));
+    patchDocument(COLLECTIONS.DONATIONS, donationId, { status: 'Approved' });
     applyDonationToRequirement(target.requirementId, target.amount);
 
     const mosque = getMosqueById(target.mosqueId);
@@ -112,6 +139,7 @@ export function DonationProvider({ children }) {
       });
     }
     persistNotifications((prev) => [...notifs, ...prev]);
+    notifs.forEach((n) => saveDocument(COLLECTIONS.NOTIFICATIONS, n.id, n));
   }, [donations, applyDonationToRequirement, getMosqueById, getRequirementById]);
 
   const rejectDonation = useCallback((donationId) => {
@@ -119,8 +147,9 @@ export function DonationProvider({ children }) {
     if (!target || target.status === 'Rejected') return;
     if (target.status === 'Approved') applyDonationToRequirement(target.requirementId, -target.amount);
     persistDonations((prev) => prev.map((d) => (d.id === donationId ? { ...d, status: 'Rejected' } : d)));
+    patchDocument(COLLECTIONS.DONATIONS, donationId, { status: 'Rejected' });
     if (target.donorId) {
-      persistNotifications((prev) => [{
+      const notif = {
         id: generateId('notif'),
         role: 'donor',
         userId: target.donorId,
@@ -128,7 +157,9 @@ export function DonationProvider({ children }) {
         message: `Donation ${target.id} could not be verified.`,
         date: new Date().toISOString(),
         read: false,
-      }, ...prev]);
+      };
+      persistNotifications((prev) => [notif, ...prev]);
+      saveDocument(COLLECTIONS.NOTIFICATIONS, notif.id, notif);
     }
   }, [donations, applyDonationToRequirement]);
 
@@ -136,7 +167,24 @@ export function DonationProvider({ children }) {
     const target = donations.find((d) => d.id === donationId);
     if (target && target.status === 'Approved') applyDonationToRequirement(target.requirementId, -target.amount);
     persistDonations((prev) => prev.filter((d) => d.id !== donationId));
+    removeDocument(COLLECTIONS.DONATIONS, donationId);
   }, [donations, applyDonationToRequirement]);
+
+  const markNotificationRead = useCallback((id) => {
+    persistNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    patchDocument(COLLECTIONS.NOTIFICATIONS, id, { read: true });
+  }, []);
+
+  const deleteNotification = useCallback((id) => {
+    persistNotifications((prev) => prev.filter((n) => n.id !== id));
+    removeDocument(COLLECTIONS.NOTIFICATIONS, id);
+  }, []);
+
+  const markAllRead = useCallback((filterFn) => {
+    const toUpdate = notifications.filter((n) => filterFn(n) && !n.read);
+    persistNotifications((prev) => prev.map((n) => (filterFn(n) ? { ...n, read: true } : n)));
+    toUpdate.forEach((n) => patchDocument(COLLECTIONS.NOTIFICATIONS, n.id, { read: true }));
+  }, [notifications]);
 
   return (
     <DonationContext.Provider
@@ -149,9 +197,9 @@ export function DonationProvider({ children }) {
         approveDonation,
         rejectDonation,
         deleteDonation,
-        markNotificationRead: useCallback((id) => persistNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n))), []),
-        deleteNotification: useCallback((id) => persistNotifications((prev) => prev.filter((n) => n.id !== id)), []),
-        markAllRead: useCallback((filterFn) => persistNotifications((prev) => prev.map((n) => (filterFn(n) ? { ...n, read: true } : n))), []),
+        markNotificationRead,
+        deleteNotification,
+        markAllRead,
       }}
     >
       {children}

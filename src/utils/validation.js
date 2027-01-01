@@ -55,9 +55,5 @@ export function validateMosqueRegistration(data) {
   if (!data.accountNumber?.trim() || data.accountNumber.trim().length < 8) errors.accountNumber = 'Enter a valid account number or IBAN.';
   if (!data.accountHolderMobile?.trim()) errors.accountHolderMobile = 'Registered mobile number is required.';
   else if (!isValidPhone(data.accountHolderMobile)) errors.accountHolderMobile = 'Enter a valid mobile number.';
-  if (!data.accountEmail?.trim()) errors.accountEmail = 'Login email is required.';
-  else if (!isValidEmail(data.accountEmail)) errors.accountEmail = 'Enter a valid email.';
-  if (!data.password || data.password.length < 6) errors.password = 'Minimum 6 characters.';
-  if (data.password !== data.confirmPassword) errors.confirmPassword = 'Passwords do not match.';
   return errors;
 }

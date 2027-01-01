@@ -7,6 +7,7 @@ import { useMosques } from '../../hooks/useMosques';
 import { useDonations } from '../../hooks/useDonations';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
+import { useConfirm } from '../../hooks/useConfirm';
 import { validateDonationForm } from '../../utils/validation';
 import { formatDate, formatPKR } from '../../utils/currency';
 
@@ -16,6 +17,7 @@ export default function Donate() {
   const { submitDonation } = useDonations();
   const { currentUser } = useAuth();
   const { showToast } = useToast();
+  const confirm = useConfirm();
 
   const verifiedMosques = mosques.filter((m) => m.verified);
   const selectable = verifiedMosques.length ? verifiedMosques : mosques;
@@ -23,7 +25,7 @@ export default function Donate() {
   const initReq = searchParams.get('requirementId') || requirements.find((r) => r.mosqueId === initMosque && r.status === 'Active')?.id || '';
 
   const [form, setForm] = useState({
-    mosqueId: initMosque, requirementId: initReq, amount: 2000, paymentMethod: 'Bank Transfer',
+    mosqueId: initMosque, requirementId: initReq, amount: '', paymentMethod: 'Bank Transfer',
     referenceId: '', donorName: currentUser?.name || '', email: currentUser?.email || '',
     phone: currentUser?.phone || '', anonymous: false, message: '',
   });
@@ -38,21 +40,40 @@ export default function Donate() {
     }
   }, [form.mosqueId, form.requirementId, requirements]);
 
+  useEffect(() => {
+    if (!currentUser) return;
+    setForm((p) => ({
+      ...p,
+      donorName: p.donorName || currentUser.name || '',
+      email: p.email || currentUser.email || '',
+      phone: p.phone || currentUser.phone || '',
+    }));
+  }, [currentUser]);
+
   const handleChange = (field, value) => {
     setForm((p) => ({ ...p, [field]: value }));
     if (errors[field]) setErrors((p) => ({ ...p, [field]: '' }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const errs = validateDonationForm(form);
     if (Object.keys(errs).length) { setErrors(errs); showToast('Please fill required fields.', 'error'); return; }
+    const mName = getMosqueById(form.mosqueId)?.name || 'this mosque';
+    const rTitle = getRequirementById(form.requirementId)?.title || 'this need';
+    const ok = await confirm({
+      title: 'Confirm Donation Submission?',
+      message: `Submit ${formatPKR(form.amount)} for "${rTitle}" (${mName})? It will remain Pending Approval until verified.`,
+      confirmText: 'Submit Donation',
+      variant: 'primary',
+    });
+    if (!ok) return;
     setSubmitting(true);
     window.setTimeout(() => {
-      setReceipt(submitDonation({ ...form, donorId: currentUser?.role === 'donor' ? currentUser.id : null }));
+      setReceipt(submitDonation({ ...form, donorId: currentUser?.id || null }));
       setSubmitting(false);
       showToast('Submitted for approval!', 'success');
-    }, 250);
+    }, 200);
   };
 
   if (receipt) {

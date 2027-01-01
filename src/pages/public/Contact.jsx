@@ -7,6 +7,8 @@ import { useToast } from '../../hooks/useToast';
 import { isValidEmail } from '../../utils/validation';
 import { STORAGE_KEYS } from '../../utils/constants';
 import { loadFromStorage, saveToStorage } from '../../utils/localStorage';
+import { COLLECTIONS, saveDocument } from '../../services/firestore';
+import { generateId } from '../../utils/currency';
 
 export default function Contact() {
   const { showToast } = useToast();
@@ -21,7 +23,9 @@ export default function Contact() {
     if (!isValidEmail(form.email)) errs.email = 'Valid email required.';
     if (!form.message.trim() || form.message.trim().length < 10) errs.message = 'Min 10 characters.';
     if (Object.keys(errs).length) { setErrors(errs); return; }
-    saveToStorage(STORAGE_KEYS.MESSAGES, [{ ...form, id: Date.now(), date: new Date().toISOString() }, ...loadFromStorage(STORAGE_KEYS.MESSAGES, [])]);
+    const entry = { ...form, id: generateId('msg'), date: new Date().toISOString() };
+    saveToStorage(STORAGE_KEYS.MESSAGES, [entry, ...loadFromStorage(STORAGE_KEYS.MESSAGES, [])]);
+    saveDocument(COLLECTIONS.MESSAGES, entry.id, entry);
     setSent(true);
     showToast('Message sent!', 'success');
   };

@@ -3,6 +3,8 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { Menu, X, LayoutDashboard, LogOut } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 import { useAuth } from '../../hooks/useAuth';
+import { useConfirm } from '../../hooks/useConfirm';
+import { useToast } from '../../hooks/useToast';
 import { ROLE_HOME_ROUTE } from '../../utils/constants';
 
 const NAV_ITEMS = [
@@ -16,10 +18,25 @@ const NAV_ITEMS = [
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { currentUser, isAuthenticated, logout } = useAuth();
+  const confirm = useConfirm();
+  const { showToast } = useToast();
   const navigate = useNavigate();
 
-  const handleLogout = () => { logout(); setMenuOpen(false); navigate('/'); };
+  const handleLogout = async () => {
+    const ok = await confirm({
+      title: 'Logout?',
+      message: 'Are you sure you want to sign out of your account?',
+      confirmText: 'Logout',
+      variant: 'warning',
+    });
+    if (!ok) return;
+    await logout();
+    setMenuOpen(false);
+    showToast('You have been logged out.', 'info');
+    navigate('/');
+  };
   const dashboardRoute = currentUser ? ROLE_HOME_ROUTE[currentUser.role] || '/' : '/login';
+  const initials = (currentUser?.name || 'U').split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase();
 
   return (
     <header className="navbar">
@@ -35,7 +52,14 @@ export default function Navbar() {
         <div className="nav-actions">
           {isAuthenticated ? (
             <>
-              <Link to={dashboardRoute} className="btn btn-soft btn-sm"><LayoutDashboard size={15} /> Dashboard</Link>
+              <Link to={dashboardRoute} className="nav-user-pill" title="Open Dashboard">
+                <span className="nav-user-avatar">
+                  {currentUser?.photoURL ? (
+                    <img src={currentUser.photoURL} alt={currentUser.name} className="user-avatar-img" referrerPolicy="no-referrer" />
+                  ) : initials}
+                </span>
+                <span>{currentUser?.name?.split(' ')[0] || 'Dashboard'}</span>
+              </Link>
               <button type="button" onClick={handleLogout} className="btn btn-ghost btn-sm"><LogOut size={15} /> Logout</button>
             </>
           ) : (

@@ -3,19 +3,32 @@ import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { Menu, LogOut, X } from 'lucide-react';
 import BrandLogo from '../common/BrandLogo';
 import { useAuth } from '../../hooks/useAuth';
+import { useConfirm } from '../../hooks/useConfirm';
+import { useToast } from '../../hooks/useToast';
 
 export default function DashboardLayout({ roleLabel, navItems, pageTitle, children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { currentUser, adminUser, logout, logoutAdmin } = useAuth();
+  const confirm = useConfirm();
+  const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
 
   const isAdminRoute = location.pathname.startsWith('/admin');
   const activeProfile = isAdminRoute ? adminUser : currentUser;
 
-  const handleLogout = () => {
-    if (isAdminRoute) { logoutAdmin(); navigate('/admin'); }
-    else { logout(); navigate('/login'); }
+  const handleLogout = async () => {
+    const ok = await confirm({
+      title: isAdminRoute ? 'Lock Admin Panel?' : 'Logout?',
+      message: isAdminRoute
+        ? 'You will need your passkey again to re-open the Admin Panel.'
+        : 'Are you sure you want to sign out of your account?',
+      confirmText: isAdminRoute ? 'Lock Panel' : 'Logout',
+      variant: 'warning',
+    });
+    if (!ok) return;
+    if (isAdminRoute) { logoutAdmin(); showToast('Admin panel locked.', 'info'); navigate('/admin'); }
+    else { await logout(); showToast('You have been logged out.', 'info'); navigate('/login'); }
   };
 
   const initials = (activeProfile?.name || 'MC').split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase();
@@ -58,7 +71,11 @@ export default function DashboardLayout({ roleLabel, navItems, pageTitle, childr
               <div className="text-sm font-semibold">{activeProfile?.name || 'User'}</div>
               {activeProfile?.email && activeProfile.email !== 'admin' && <div className="text-xs text-secondary">{activeProfile.email}</div>}
             </div>
-            <div className="dashboard-avatar">{initials}</div>
+            <div className="dashboard-avatar" style={{ overflow: 'hidden' }}>
+              {activeProfile?.photoURL ? (
+                <img src={activeProfile.photoURL} alt={activeProfile.name} className="user-avatar-img" referrerPolicy="no-referrer" />
+              ) : initials}
+            </div>
           </div>
         </header>
         <main className="dashboard-content">{children}</main>

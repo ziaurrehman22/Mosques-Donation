@@ -5,6 +5,7 @@ import Select from '../common/Select';
 import Button from '../common/Button';
 import { REQUIREMENT_CATEGORIES } from '../../utils/constants';
 import { validateRequirementForm } from '../../utils/validation';
+import { compressImageFile } from '../../utils/image';
 
 export default function RequirementForm({ initialData = null, onSubmit, onCancel, submitLabel = 'Publish Requirement' }) {
   const [form, setForm] = useState({
@@ -41,7 +42,21 @@ export default function RequirementForm({ initialData = null, onSubmit, onCancel
         {errors.description && <span className="form-error">{errors.description}</span>}
       </div>
       <label className="upload-box">
-        <input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => setForm((p) => ({ ...p, imagePreview: r.result })); r.readAsDataURL(f); }} style={{ display: 'none' }} />
+        <input
+          type="file"
+          accept="image/*"
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            try {
+              const compressed = await compressImageFile(f, 900, 0.72);
+              setForm((p) => ({ ...p, imagePreview: compressed }));
+            } catch {
+              // ignore invalid image
+            }
+          }}
+          style={{ display: 'none' }}
+        />
         <Upload size={18} className="text-primary" style={{ margin: '0 auto 4px' }} />
         <div className="text-xs font-medium">Upload Image (Optional)</div>
         {form.imagePreview && <img src={form.imagePreview} alt="Preview" className="upload-preview" />}
