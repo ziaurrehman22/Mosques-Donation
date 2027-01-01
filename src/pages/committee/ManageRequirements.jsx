@@ -15,10 +15,10 @@ import { COMMITTEE_NAV } from './committeeNav';
 
 export default function CommitteeManageRequirements() {
   const { currentUser } = useAuth();
-  const { mosques, requirements, updateRequirement, deleteRequirement } = useMosques();
+  const { requirements, updateRequirement, deleteRequirement, getUserMosque } = useMosques();
   const { showToast } = useToast();
   const confirm = useConfirm();
-  const mosque = mosques.find((m) => m.id === currentUser?.mosqueId);
+  const mosque = getUserMosque(currentUser);
   const myReqs = mosque ? requirements.filter((r) => r.mosqueId === mosque.id) : [];
   const [editing, setEditing] = useState(null);
 
@@ -30,7 +30,10 @@ export default function CommitteeManageRequirements() {
       variant: 'danger',
     });
     if (!ok) return;
-    deleteRequirement(r.id);
+    if (!deleteRequirement(r.id, currentUser)) {
+      showToast('Only the responsible mosque owner can delete this request.', 'error');
+      return;
+    }
     showToast('Requirement deleted.', 'info');
   };
 
@@ -42,11 +45,11 @@ export default function CommitteeManageRequirements() {
   ];
 
   return (
-    <DashboardLayout roleLabel="Mosque Committee" navItems={COMMITTEE_NAV} pageTitle="Manage Requirements">
-      <div className="flex justify-between items-center mb-5"><h2 style={{ fontSize: '1.2rem' }}>{mosque?.name || 'Requirements'}</h2><Link to="/committee/add-requirement" className="btn btn-primary btn-sm"><PlusCircle size={15} /> Add</Link></div>
+    <DashboardLayout roleLabel="Masjid Owner" navItems={COMMITTEE_NAV} pageTitle="Donation Requests">
+      <div className="flex justify-between items-center mb-5"><h2 style={{ fontSize: '1.2rem' }}>{mosque?.name || 'Requests'}</h2><Link to="/committee/add-requirement" className="btn btn-primary btn-sm"><PlusCircle size={15} /> Request Donation</Link></div>
       <DataTable columns={columns} rows={myReqs} emptyTitle="No requirements yet" />
       <Modal isOpen={Boolean(editing)} onClose={() => setEditing(null)} title="Edit Requirement" wide>
-        {editing && <RequirementForm initialData={editing} onSubmit={(f) => { updateRequirement(editing.id, { title: f.title, category: f.category, description: f.description, targetAmount: Number(f.targetAmount), image: f.imagePreview || editing.image }); setEditing(null); showToast('Requirement updated!', 'success'); }} onCancel={() => setEditing(null)} submitLabel="Save" />}
+        {editing && <RequirementForm initialData={editing} onSubmit={(f) => { if (!updateRequirement(editing.id, { title: f.title, category: f.category, description: f.description, targetAmount: Number(f.targetAmount), image: f.imagePreview || editing.image }, currentUser)) { showToast('Not authorized.', 'error'); return; } setEditing(null); showToast('Requirement updated!', 'success'); }} onCancel={() => setEditing(null)} submitLabel="Save" />}
       </Modal>
     </DashboardLayout>
   );

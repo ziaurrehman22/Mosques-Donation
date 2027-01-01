@@ -8,10 +8,32 @@ import { useToast } from '../../hooks/useToast';
 import { ROLES } from '../../utils/constants';
 
 export default function RegisterMosque() {
-  const { registerMosque } = useMosques();
+  const { registerMosque, getUserMosque } = useMosques();
   const { currentUser, updateProfile } = useAuth();
   const { showToast } = useToast();
   const [submitted, setSubmitted] = useState(null);
+
+  const existingMosque = getUserMosque(currentUser);
+
+  if (existingMosque && !submitted) {
+    return (
+      <section className="section-sm">
+        <div className="container" style={{ maxWidth: 540 }}>
+          <div className="card card-body text-center" style={{ padding: '32px 24px' }}>
+            <div className="empty-state-icon"><UserCheck size={28} /></div>
+            <h1 style={{ fontSize: '1.45rem', marginBottom: 8 }}>Mosque Already Registered</h1>
+            <p className="text-sm text-secondary mb-4">
+              Your account is responsible for <strong>{existingMosque.name}</strong> ({existingMosque.city}). Only you can manage its details and submit donation requests.
+            </p>
+            <div className="flex justify-center gap-3 flex-wrap">
+              <Link to="/committee/add-requirement" className="btn btn-primary btn-sm">Request Donation</Link>
+              <Link to="/committee" className="btn btn-outline btn-sm">Open Dashboard</Link>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   const handleSuccess = async (formData) => {
     const newMosque = registerMosque(formData, currentUser?.id);

@@ -14,6 +14,14 @@ import {
 
 export const MosqueContext = createContext(null);
 
+export function isMosqueOwner(mosque, user) {
+  if (!mosque || !user) return false;
+  return Boolean(
+    (mosque.ownerId && mosque.ownerId === user.id) ||
+    (user.mosqueId && user.mosqueId === mosque.id)
+  );
+}
+
 export function MosqueProvider({ children }) {
   const [mosques, setMosques] = useState(() => loadFromStorage(STORAGE_KEYS.MOSQUES, []));
   const [requirements, setRequirements] = useState(() => loadFromStorage(STORAGE_KEYS.REQUIREMENTS, []));
@@ -122,10 +130,16 @@ export function MosqueProvider({ children }) {
     linkedReqs.forEach((r) => removeDocument(COLLECTIONS.REQUIREMENTS, r.id));
   }, [requirements]);
 
-  const addRequirement = useCallback((data) => {
+  const addRequirement = useCallback((data, requester = null) => {
+    const targetMosque = mosques.find((m) => m.id === data.mosqueId);
+    if (!targetMosque) return null;
+    if (requester && !isMosqueOwner(targetMosque, requester)) {
+      return null;
+    }
     const newReq = {
       id: generateId('req'),
       mosqueId: data.mosqueId,
+      ownerId: targetMosque.ownerId || requester?.id || null,
       title: data.title.trim(),
       category: data.category,
       description: data.description.trim(),
@@ -138,18 +152,30 @@ export function MosqueProvider({ children }) {
     persistRequirements((prev) => [newReq, ...prev]);
     saveDocument(COLLECTIONS.REQUIREMENTS, newReq.id, newReq);
     return newReq;
-  }, []);
+  }, [mosques]);
 
-  const updateRequirement = useCallback((reqId, updates) => {
+  const updateRequirement = useCallback((reqId, updates, requester = null) => {
+    if (requester) {
+      const req = requirements.find((r) => r.id === reqId);
+      const mosque = req ? mosques.find((m) => m.id === req.mosqueId) : null;
+      if (!mosque || !isMosqueOwner(mosque, requester)) return false;
+    }
     persistRequirements((prev) => prev.map((r) => (r.id === reqId ? { ...r, ...updates } : r)));
     patchDocument(COLLECTIONS.REQUIREMENTS, reqId, updates);
-  }, []);
+    return true;
+  }, [requirements, mosques]);
 
-  const deleteRequirement = useCallback((reqId) => {
+  const deleteRequirement = useCallback((reqId, requester = null) => {
+    if (requester) {
+      const req = requirements.find((r) => r.id === reqId);
+      const mosque = req ? mosques.find((m) => m.id === req.mosqueId) : null;
+      if (!mosque || !isMosqueOwner(mosque, requester)) return false;
+    }
     persistRequirements((prev) => prev.filter((r) => r.id !== reqId));
     setSavedRequirements((prev) => prev.filter((id) => id !== reqId));
     removeDocument(COLLECTIONS.REQUIREMENTS, reqId);
-  }, []);
+    return true;
+  }, [requirements, mosques]);
 
   const applyDonationToRequirement = useCallback((reqId, deltaAmount) => {
     const delta = Number(deltaAmount) || 0;
@@ -194,6 +220,8 @@ export function MosqueProvider({ children }) {
         toggleSaveMosque,
         toggleSaveRequirement,
         getMosqueById: useCallback((id) => mosques.find((m) => m.id === id) || null, [mosques]),
+        getUserMosque: useCallback((user) => (user ? mosques.find((m) => isMosqueOwner(m, user)) || null : null), [mosques]),
+        isMosqueOwner,
         getRequirementById: useCallback((id) => requirements.find((r) => r.id === id) || null, [requirements]),
       }}
     >

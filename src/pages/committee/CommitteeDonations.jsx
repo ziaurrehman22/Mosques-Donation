@@ -9,9 +9,9 @@ import { COMMITTEE_NAV } from './committeeNav';
 
 export default function CommitteeDonations({ mode = 'donations' }) {
   const { currentUser } = useAuth();
-  const { mosques, requirements } = useMosques();
+  const { requirements, getUserMosque } = useMosques();
   const { donations } = useDonations();
-  const mosque = mosques.find((m) => m.id === currentUser?.mosqueId);
+  const mosque = getUserMosque(currentUser);
   const myDonations = mosque ? donations.filter((d) => d.mosqueId === mosque.id) : [];
 
   if (mode === 'donors') {
@@ -24,14 +24,14 @@ export default function CommitteeDonations({ mode = 'donations' }) {
       map.set(k, e);
     });
     return (
-      <DashboardLayout roleLabel="Mosque Committee" navItems={COMMITTEE_NAV} pageTitle="Donors">
+      <DashboardLayout roleLabel="Masjid Owner" navItems={COMMITTEE_NAV} pageTitle="Donors">
         <DataTable columns={[{ key: 'name', label: 'Donor', render: (r) => <strong>{r.name}</strong> }, { key: 'email', label: 'Email' }, { key: 'count', label: 'Count' }, { key: 'total', label: 'Total', render: (r) => <strong className="text-primary">{formatPKR(r.total)}</strong> }, { key: 'lastDate', label: 'Last', render: (r) => formatDate(r.lastDate) }]} rows={Array.from(map.values())} emptyTitle="No donors yet" />
       </DashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout roleLabel="Mosque Committee" navItems={COMMITTEE_NAV} pageTitle="Donations">
+    <DashboardLayout roleLabel="Masjid Owner" navItems={COMMITTEE_NAV} pageTitle="Donations">
       <DataTable columns={[{ key: 'id', label: 'ID', render: (d) => <strong>{d.id}</strong> }, { key: 'donorName', label: 'Donor' }, { key: 'req', label: 'Need', render: (d) => requirements.find((r) => r.id === d.requirementId)?.title || '—' }, { key: 'amount', label: 'Amount', render: (d) => <strong className="text-primary">{formatPKR(d.amount)}</strong> }, { key: 'date', label: 'Date', render: (d) => formatDate(d.date) }, { key: 'status', label: 'Status', render: (d) => <Badge variant={getStatusBadgeVariant(d.status)}>{d.status}</Badge> }]} rows={myDonations} emptyTitle="No donations yet" />
     </DashboardLayout>
   );

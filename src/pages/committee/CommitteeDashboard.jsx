@@ -14,9 +14,9 @@ import { COMMITTEE_NAV } from './committeeNav';
 
 export default function CommitteeDashboard() {
   const { currentUser } = useAuth();
-  const { mosques, requirements } = useMosques();
+  const { mosques, requirements, getUserMosque } = useMosques();
   const { donations, notifications } = useDonations();
-  const mosque = mosques.find((m) => m.id === currentUser?.mosqueId);
+  const mosque = getUserMosque(currentUser);
   const myReqs = mosque ? requirements.filter((r) => r.mosqueId === mosque.id) : [];
   const myDonations = mosque ? donations.filter((d) => d.mosqueId === mosque.id) : [];
 
@@ -28,7 +28,7 @@ export default function CommitteeDashboard() {
   ];
 
   return (
-    <DashboardLayout roleLabel="Mosque Committee" navItems={COMMITTEE_NAV} pageTitle="Committee Overview">
+    <DashboardLayout roleLabel="Masjid Owner" navItems={COMMITTEE_NAV} pageTitle="Masjid Dashboard">
       {mosque && (
         <div className="card card-body mb-5 flex justify-between items-center flex-wrap gap-3">
           <div>
@@ -38,7 +38,7 @@ export default function CommitteeDashboard() {
             </div>
             <p className="text-xs text-secondary">{mosque.area}, {mosque.city} • Reg: {mosque.registrationNumber}</p>
           </div>
-          <Link to="/committee/add-requirement" className="btn btn-primary btn-sm"><PlusCircle size={15} /> Add Requirement</Link>
+          <Link to="/committee/add-requirement" className="btn btn-primary btn-sm"><PlusCircle size={15} /> Request Donation</Link>
         </div>
       )}
       <div className="grid-4 stats-grid-mobile mb-5">

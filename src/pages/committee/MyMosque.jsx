@@ -16,12 +16,12 @@ import { COMMITTEE_NAV } from './committeeNav';
 
 export default function MyMosque() {
   const { currentUser, updateProfile } = useAuth();
-  const { mosques, updateMosque, deleteMosque } = useMosques();
+  const { updateMosque, deleteMosque, getUserMosque } = useMosques();
   const { showToast } = useToast();
   const confirm = useConfirm();
   const navigate = useNavigate();
 
-  const mosque = mosques.find((m) => m.id === currentUser?.mosqueId);
+  const mosque = getUserMosque(currentUser);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({
     name: mosque?.name || '', city: mosque?.city || '', area: mosque?.area || '', address: mosque?.address || '',
@@ -29,7 +29,7 @@ export default function MyMosque() {
     contactEmail: mosque?.contactEmail || '', capacity: mosque?.capacity || 500, representativeName: mosque?.representativeName || '',
   });
 
-  if (!mosque) return <DashboardLayout roleLabel="Mosque Committee" navItems={COMMITTEE_NAV} pageTitle="My Mosque"><EmptyState title="No mosque linked" /></DashboardLayout>;
+  if (!mosque) return <DashboardLayout roleLabel="Masjid Owner" navItems={COMMITTEE_NAV} pageTitle="My Mosque"><EmptyState title="No mosque linked" /></DashboardLayout>;
 
   const handleDeleteMosque = async () => {
     const ok = await confirm({
@@ -46,7 +46,7 @@ export default function MyMosque() {
   };
 
   return (
-    <DashboardLayout roleLabel="Mosque Committee" navItems={COMMITTEE_NAV} pageTitle="My Mosque">
+    <DashboardLayout roleLabel="Masjid Owner" navItems={COMMITTEE_NAV} pageTitle="My Mosque">
       <div className="mosque-hero-cover mb-5" style={{ height: 220 }}>
         <img src={mosque.coverImage} alt={mosque.name} />
         <div className="mosque-hero-overlay">

@@ -4,6 +4,7 @@ import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
 import Alert from '../../components/common/Alert';
 import { useAuth } from '../../hooks/useAuth';
+import { useMosques } from '../../hooks/useMosques';
 import { useToast } from '../../hooks/useToast';
 import { ROLE_HOME_ROUTE, ROLES } from '../../utils/constants';
 import { isValidEmail, validateLoginForm } from '../../utils/validation';
@@ -21,6 +22,7 @@ function GoogleIcon() {
 
 export default function Login() {
   const { login, registerUser, signInWithGoogle } = useAuth();
+  const { getUserMosque } = useMosques();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -35,10 +37,11 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
 
-  const getRedirectPath = (role) => {
+  const getRedirectPath = (userObj) => {
     const from = location.state?.from;
     if (from && !from.startsWith('/admin') && from !== '/login') return from;
-    return ROLE_HOME_ROUTE[role] || '/';
+    if (getUserMosque(userObj)) return '/committee';
+    return ROLE_HOME_ROUTE[userObj?.role] || '/';
   };
 
   const handleSubmit = async (e) => {
@@ -56,7 +59,7 @@ export default function Login() {
       setSubmitting(false);
       if (!res.success) { setAuthError(res.error); return; }
       showToast('Account created!', 'success');
-      navigate(getRedirectPath(res.user.role));
+      navigate(getRedirectPath(res.user));
       return;
     }
 
@@ -68,7 +71,7 @@ export default function Login() {
     setSubmitting(false);
     if (!result.success) { setAuthError(result.error); return; }
     showToast(`Welcome, ${result.user.name}!`, 'success');
-    navigate(getRedirectPath(result.user.role));
+    navigate(getRedirectPath(result.user));
   };
 
   const handleGoogleAuth = async () => {
@@ -78,7 +81,7 @@ export default function Login() {
     setGoogleLoading(false);
     if (!result.success) { setAuthError(result.error); return; }
     showToast(`Welcome, ${result.user.name}!`, 'success');
-    navigate(getRedirectPath(result.user.role));
+    navigate(getRedirectPath(result.user));
   };
 
   const isFromRegister = location.state?.from === '/register-mosque';

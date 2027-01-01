@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { Menu, X, LayoutDashboard, LogOut } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 import { useAuth } from '../../hooks/useAuth';
+import { useMosques } from '../../hooks/useMosques';
 import { useConfirm } from '../../hooks/useConfirm';
 import { useToast } from '../../hooks/useToast';
 import { ROLE_HOME_ROUTE } from '../../utils/constants';
@@ -18,6 +19,7 @@ const NAV_ITEMS = [
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { currentUser, isAuthenticated, logout } = useAuth();
+  const { getUserMosque } = useMosques();
   const confirm = useConfirm();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -35,7 +37,8 @@ export default function Navbar() {
     showToast('You have been logged out.', 'info');
     navigate('/');
   };
-  const dashboardRoute = currentUser ? ROLE_HOME_ROUTE[currentUser.role] || '/' : '/login';
+  const ownsMosque = Boolean(getUserMosque(currentUser));
+  const dashboardRoute = currentUser ? (ownsMosque ? '/committee' : ROLE_HOME_ROUTE[currentUser.role] || '/') : '/login';
   const initials = (currentUser?.name || 'U').split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase();
 
   return (

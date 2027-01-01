@@ -1,14 +1,16 @@
 import { Link, useParams } from 'react-router-dom';
-import { MapPin, ShieldCheck, Clock, Heart, Phone, Mail, FileCheck2, Users, Calendar, ArrowLeft } from 'lucide-react';
+import { MapPin, ShieldCheck, Clock, Heart, Phone, Mail, FileCheck2, Users, Calendar, ArrowLeft, PlusCircle } from 'lucide-react';
 import Badge from '../../components/common/Badge';
 import RequirementCard from '../../components/requirements/RequirementCard';
 import EmptyState from '../../components/common/EmptyState';
+import { useAuth } from '../../hooks/useAuth';
 import { useMosques } from '../../hooks/useMosques';
 import { useToast } from '../../hooks/useToast';
 
 export default function MosqueDetails() {
   const { id } = useParams();
-  const { getMosqueById, requirements, savedMosques, toggleSaveMosque } = useMosques();
+  const { currentUser } = useAuth();
+  const { getMosqueById, isMosqueOwner, requirements, savedMosques, toggleSaveMosque } = useMosques();
   const { showToast } = useToast();
   const mosque = getMosqueById(id);
 
@@ -22,6 +24,7 @@ export default function MosqueDetails() {
   const activeReqs = mosqueReqs.filter((r) => r.status === 'Active');
   const otherReqs = mosqueReqs.filter((r) => r.status !== 'Active');
   const isSaved = savedMosques.includes(mosque.id);
+  const canManage = isMosqueOwner(mosque, currentUser);
 
   return (
     <section className="section-sm">
@@ -37,6 +40,11 @@ export default function MosqueDetails() {
                 <p className="flex items-center gap-2 text-sm" style={{ color: 'rgba(255,255,255,0.88)' }}><MapPin size={14} /> {mosque.area}, {mosque.city}</p>
               </div>
               <div className="flex gap-2 flex-wrap">
+                {canManage && (
+                  <Link to="/committee/add-requirement" className="btn btn-gold btn-sm">
+                    <PlusCircle size={15} /> Request Donation
+                  </Link>
+                )}
                 <button type="button" onClick={() => { toggleSaveMosque(mosque.id); showToast(isSaved ? 'Removed.' : 'Saved!', 'info'); }} className={isSaved ? 'btn btn-gold btn-sm' : 'btn btn-outline-white btn-sm'}>
                   <Heart size={15} fill={isSaved ? 'currentColor' : 'none'} /> {isSaved ? 'Saved' : 'Save'}
                 </button>
@@ -64,7 +72,14 @@ export default function MosqueDetails() {
           </div>
         </div>
 
-        <h2 className="section-title mb-4" style={{ fontSize: '1.45rem' }}>Active Requirements</h2>
+        <div className="flex justify-between items-center flex-wrap gap-3 mb-4">
+          <h2 className="section-title" style={{ fontSize: '1.45rem' }}>Active Requirements</h2>
+          {canManage && (
+            <Link to="/committee/add-requirement" className="btn btn-primary btn-sm">
+              <PlusCircle size={15} /> Request Donation
+            </Link>
+          )}
+        </div>
         {activeReqs.length ? <div className="grid-3 mb-8">{activeReqs.map((r) => <RequirementCard key={r.id} requirement={r} mosque={mosque} />)}</div> : <EmptyState title="No active requirements" />}
         {otherReqs.length > 0 && (<><h3 className="mb-4" style={{ fontSize: '1.2rem' }}>Other Needs</h3><div className="grid-3">{otherReqs.map((r) => <RequirementCard key={r.id} requirement={r} mosque={mosque} showStatus />)}</div></>)}
       </div>
