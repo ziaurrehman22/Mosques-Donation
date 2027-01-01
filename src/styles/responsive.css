@@ -1,0 +1,73 @@
+/* MASJID CONNECT — Clean App-Like Mobile Responsive UI */
+.donate-layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.85fr); gap: var(--space-6); align-items: start; }
+
+@media (max-width: 1120px) {
+  .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero-title { font-size: var(--text-4xl); }
+  .filters-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 960px) {
+  .nav-links, .nav-actions { display: none; }
+  .nav-mobile-toggle { display: inline-flex; }
+  .hero-grid, .donate-layout { grid-template-columns: 1fr; }
+  .hero-grid { text-align: center; gap: var(--space-8); }
+  .hero-desc { margin-left: auto; margin-right: auto; }
+  .hero-actions { justify-content: center; }
+  .hero-arch-frame { max-width: 340px; aspect-ratio: 4 / 3.9; }
+  .hero-float-card { display: none; }
+  .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-sidebar { transform: translateX(-100%); }
+  .dashboard-sidebar.open { transform: translateX(0); }
+  .sidebar-overlay.open { display: block; }
+  .dashboard-main { margin-left: 0; }
+  .dashboard-menu-btn { display: inline-flex; }
+}
+
+@media (max-width: 680px) {
+  :root { --navbar-height: 64px; }
+  .container { padding: 0 14px; }
+  .section { padding: 36px 0; }
+  .section-sm { padding: 24px 0; }
+  .section-header { flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 20px; }
+  .section-title { font-size: 1.4rem; }
+  .page-banner { padding: 24px 0 20px; }
+  .page-banner h1 { font-size: 1.55rem; }
+  .hero-section { padding: 28px 0 40px; }
+  .hero-title { font-size: 1.85rem; line-height: 1.18; margin-bottom: 12px; }
+  .hero-desc { font-size: var(--text-sm); margin-bottom: 20px; }
+  .hero-actions { gap: 10px; }
+  .hero-actions .btn { flex: 1; min-width: 136px; padding: 12px 14px; font-size: var(--text-sm); }
+  .hero-arch-frame { max-width: 280px; border-width: 4px; border-radius: 160px 160px 16px 16px; }
+  .stats-section { margin-top: -18px; }
+  .stats-grid-mobile { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+  .stats-card { padding: 14px 12px; gap: 10px; border-radius: 12px; }
+  .stats-icon { width: 38px; height: 38px; border-radius: 10px; }
+  .stats-value { font-size: 1.15rem; }
+  .stats-label { font-size: 0.72rem; }
+  .dash-stat { padding: 14px 12px; border-radius: 12px; }
+  .dash-stat-value { font-size: 1.2rem; }
+  .dash-stat-icon { width: 36px; height: 36px; border-radius: 10px; }
+  .grid-2, .grid-3, .form-grid-2, .filters-bar, .footer-grid { grid-template-columns: 1fr; gap: 14px; }
+  .card-body, .mosque-card-body, .req-card-body, .step-card { padding: 16px; }
+  .form-control { font-size: 16px; padding: 11px 12px; }
+  .btn { min-height: 42px; }
+  .btn-sm { min-height: 36px; }
+  .amount-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .mosque-hero-cover { height: 220px; border-radius: var(--radius-lg); }
+  .mosque-hero-overlay { padding: 16px; }
+  .mosque-hero-info h1 { font-size: 1.35rem; }
+  .cta-banner { padding: 32px 18px; border-radius: var(--radius-lg); }
+  .cta-banner h2 { font-size: 1.45rem; }
+  .dashboard-topbar { height: 60px; padding: 0 14px; }
+  .dashboard-topbar .text-xs { display: none; }
+  .dashboard-content { padding: 16px 14px 28px; }
+  .data-table th, .data-table td { padding: 10px 12px; font-size: 0.78rem; }
+  .tabs { gap: 6px; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+  .tab-btn { white-space: nowrap; padding: 7px 12px; font-size: 0.78rem; }
+  .brand-logo-tagline { display: none; }
+  .brand-logo-mark { width: 34px; height: 34px; border-radius: 10px; }
+  .brand-logo-name { font-size: 0.94rem; }
+  .toast-container { left: 12px; right: 12px; bottom: 12px; max-width: none; }
+}

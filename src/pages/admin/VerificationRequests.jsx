@@ -1,0 +1,65 @@
+import { useState } from 'react';
+import { CheckCircle2, XCircle, FileText, MapPin, Phone, Mail, Landmark, Smartphone, Trash2 } from 'lucide-react';
+import DashboardLayout from '../../components/dashboard/DashboardLayout';
+import Badge from '../../components/common/Badge';
+import Button from '../../components/common/Button';
+import Modal from '../../components/common/Modal';
+import EmptyState from '../../components/common/EmptyState';
+import { useMosques } from '../../hooks/useMosques';
+import { useToast } from '../../hooks/useToast';
+import { formatDate } from '../../utils/currency';
+import { ADMIN_NAV } from './adminNav';
+
+export default function VerificationRequests() {
+  const { mosques, updateMosqueStatus, deleteMosque } = useMosques();
+  const { showToast } = useToast();
+  const [deleting, setDeleting] = useState(null);
+  const pending = mosques.filter((m) => m.status === 'Pending Verification');
+
+  return (
+    <DashboardLayout roleLabel="Super Admin" navItems={ADMIN_NAV} pageTitle="Verification Requests">
+      <div className="mb-5"><p className="text-sm text-secondary">Pending: <strong>{pending.length}</strong> — Verify bank account &amp; registered mobile before approving.</p></div>
+      {!pending.length ? <EmptyState icon={CheckCircle2} title="No pending requests" /> : (
+        <div className="flex-col gap-4">
+          {pending.map((m) => (
+            <div key={m.id} className="card card-body">
+              <div className="flex justify-between items-start flex-wrap gap-3 mb-3">
+                <div>
+                  <div className="flex items-center flex-wrap gap-2 mb-1"><h3 style={{ fontSize: '1.15rem' }}>{m.name}</h3><Badge variant="warning">Pending Verification</Badge></div>
+                  <div className="flex items-center gap-3 flex-wrap text-xs text-secondary"><span className="flex items-center gap-1"><MapPin size={12} /> {m.area}, {m.city}</span><span>{formatDate(m.createdAt)}</span><span>Reg: {m.registrationNumber}</span></div>
+                </div>
+                <div className="flex gap-2 flex-wrap">
+                  <Button variant="primary" size="sm" onClick={() => { updateMosqueStatus(m.id, 'Verified'); showToast('Approved & Verified!', 'success'); }}><CheckCircle2 size={14} /> Approve</Button>
+                  <Button variant="ghost" size="sm" onClick={() => { updateMosqueStatus(m.id, 'Rejected'); showToast('Rejected.', 'info'); }}><XCircle size={14} /> Reject</Button>
+                  <Button variant="danger" size="sm" onClick={() => setDeleting(m)}><Trash2 size={14} /> Delete</Button>
+                </div>
+              </div>
+              <p className="text-sm text-secondary mb-3">{m.description}</p>
+              <div className="grid-3 text-xs mb-3" style={{ background: 'var(--color-bg)', padding: 12, borderRadius: 'var(--radius-sm)' }}>
+                <div><div className="text-secondary">President / Rep</div><div className="font-medium">{m.presidentName} / {m.representativeName}</div></div>
+                <div className="flex-col gap-1"><span className="flex items-center gap-1"><Phone size={12} className="text-primary" /> {m.contactNumber}</span><span className="flex items-center gap-1"><Mail size={12} className="text-primary" /> {m.contactEmail}</span></div>
+                <div className="flex items-center gap-1 text-primary font-medium"><FileText size={14} /> <span>{m.certificateName || 'No certificate attached'}</span></div>
+              </div>
+              {m.bankAccount && (
+                <div style={{ background: 'var(--color-light-green)', border: '1px solid rgba(7,91,70,0.16)', padding: 12, borderRadius: 'var(--radius-sm)' }}>
+                  <div className="flex items-center gap-2 text-xs font-semibold text-primary mb-2"><Landmark size={14} /> Bank Account Verification</div>
+                  <div className="grid-3 text-xs" style={{ gap: '8px 14px' }}>
+                    <div><div className="text-secondary">Bank / Wallet</div><div className="font-semibold">{m.bankAccount.bankName}</div></div>
+                    <div><div className="text-secondary">Account Title</div><div className="font-semibold">{m.bankAccount.accountTitle}</div></div>
+                    <div><div className="text-secondary">Account / IBAN</div><div className="font-semibold" style={{ wordBreak: 'break-all' }}>{m.bankAccount.accountNumber}</div></div>
+                    <div><div className="text-secondary">Registered Mobile</div><div className="font-semibold text-primary flex items-center gap-1"><Smartphone size={13} /> {m.bankAccount.registeredMobile}</div></div>
+                    {m.bankAccount.branchName && <div><div className="text-secondary">Branch</div><div className="font-medium">{m.bankAccount.branchName}</div></div>}
+                    {m.bankAccount.accountHolderCnic && <div><div className="text-secondary">Holder CNIC</div><div className="font-medium">{m.bankAccount.accountHolderCnic}</div></div>}
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      <Modal isOpen={Boolean(deleting)} onClose={() => setDeleting(null)} title="Delete Request" footer={<><Button variant="ghost" onClick={() => setDeleting(null)}>Cancel</Button><Button variant="danger" onClick={() => { deleteMosque(deleting.id); setDeleting(null); showToast('Deleted.', 'info'); }}>Delete</Button></>}>
+        <p className="text-sm text-secondary">Permanently remove <strong>{deleting?.name}</strong>?</p>
+      </Modal>
+    </DashboardLayout>
+  );
+}
