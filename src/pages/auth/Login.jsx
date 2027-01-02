@@ -30,6 +30,7 @@ export default function Login() {
   const location = useLocation();
 
   const isFromRegister = location.state?.from === '/register-mosque';
+  const isFromDonate = location.state?.from?.startsWith('/donate');
   const [mode, setMode] = useState(isFromRegister ? 'signup' : 'login');
   const [accountType, setAccountType] = useState(isFromRegister ? ROLES.COMMITTEE : ROLES.DONOR);
   const [name, setName] = useState('');
@@ -128,6 +129,11 @@ export default function Login() {
             {isFromRegister && (
               <Alert variant="warning" title="Login Required" className="mb-4">
                 Please sign in or create a Mosque Committee account first to register your mosque.
+              </Alert>
+            )}
+            {isFromDonate && (
+              <Alert variant="info" title="Login Required to Donate" className="mb-4">
+                Please sign in or create a Donor account first before submitting a donation request.
               </Alert>
             )}
 

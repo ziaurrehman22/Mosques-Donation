@@ -50,6 +50,7 @@ import AdminDashboard from './pages/admin/AdminDashboard';
 import ManageMosques from './pages/admin/ManageMosques';
 import VerificationRequests from './pages/admin/VerificationRequests';
 import ManageDonations from './pages/admin/ManageDonations';
+import ManageManagedFunds from './pages/admin/ManageManagedFunds';
 import AdminManageRequirements from './pages/admin/ManageRequirements';
 import ManageDonors from './pages/admin/ManageDonors';
 import ManageWithdrawals from './pages/admin/ManageWithdrawals';
@@ -94,7 +95,7 @@ export default function App() {
                 <Route path="/mosques/:id" element={<PublicLayout><MosqueDetails /></PublicLayout>} />
                 <Route path="/requirements" element={<PublicLayout><ExploreRequirements /></PublicLayout>} />
                 <Route path="/requirements/:id" element={<PublicLayout><RequirementDetails /></PublicLayout>} />
-                <Route path="/donate" element={<PublicLayout><Donate /></PublicLayout>} />
+                <Route path="/donate" element={<ProtectedRoute><PublicLayout><Donate /></PublicLayout></ProtectedRoute>} />
                 <Route path="/how-it-works" element={<PublicLayout><HowItWorks /></PublicLayout>} />
                 <Route path="/about" element={<PublicLayout><About /></PublicLayout>} />
                 <Route path="/contact" element={<PublicLayout><Contact /></PublicLayout>} />
@@ -126,6 +127,7 @@ export default function App() {
                 <Route path="/admin/mosques" element={<AdminGate><ManageMosques /></AdminGate>} />
                 <Route path="/admin/verifications" element={<AdminGate><VerificationRequests /></AdminGate>} />
                 <Route path="/admin/donations" element={<AdminGate><ManageDonations /></AdminGate>} />
+                <Route path="/admin/managed-funds" element={<AdminGate><ManageManagedFunds /></AdminGate>} />
                 <Route path="/admin/requirements" element={<AdminGate><AdminManageRequirements /></AdminGate>} />
                 <Route path="/admin/donors" element={<AdminGate><ManageDonors /></AdminGate>} />
                 <Route path="/admin/withdrawals" element={<AdminGate><ManageWithdrawals /></AdminGate>} />

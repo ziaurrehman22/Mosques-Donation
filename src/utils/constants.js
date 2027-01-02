@@ -38,6 +38,7 @@ export const STORAGE_KEYS = {
   NOTIFICATIONS: 'mc_notifications_v2',
   MESSAGES: 'mc_contact_messages_v2',
   OPINIONS: 'mc_opinions_v2',
+  MANAGED_FUNDS: 'mc_managed_funds_v2',
   ADMIN_SESSION: 'mc_admin_passkey_session_v2',
 };
 

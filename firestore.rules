@@ -70,5 +70,9 @@ service cloud.firestore {
       allow read: if false; // Admin only via trusted backend
       allow create: if false;
     }
+
+    match /managedFunds/{fundId} {
+      allow read, write: if false; // Admin only via trusted backend / Admin SDK
+    }
   }
 }

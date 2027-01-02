@@ -1,15 +1,17 @@
 import { useMemo } from 'react';
-import { MessageCircle } from 'lucide-react';
 import Select from '../common/Select';
 import Input from '../common/Input';
 import Button from '../common/Button';
 import Alert from '../common/Alert';
 import RequirementProgress from '../requirements/RequirementProgress';
 import { DONATION_AMOUNTS, PAYMENT_METHODS } from '../../utils/constants';
-import { formatPKR } from '../../utils/currency';
+import { calculateRemaining, formatPKR } from '../../utils/currency';
 
 export default function DonationForm({ form, errors, mosques, requirements, onChange, onSelectAmount, onSubmit, submitting }) {
   const selectedReq = requirements.find((r) => r.id === form.requirementId);
+  const remaining = selectedReq ? calculateRemaining(selectedReq.collectedAmount, selectedReq.targetAmount) : null;
+  const isFullyFunded = remaining !== null && remaining <= 0;
+
   const availableReqs = useMemo(
     () => requirements.filter((r) => r.mosqueId === form.mosqueId && (r.status === 'Active' || r.id === form.requirementId)),
     [requirements, form.mosqueId, form.requirementId]
@@ -18,7 +20,7 @@ export default function DonationForm({ form, errors, mosques, requirements, onCh
   return (
     <form onSubmit={onSubmit} className="card card-body flex-col gap-5" noValidate>
       <Alert variant="info" title="How Donation Requests Work">
-        Submit your donation request below. Our Admin team will approve it and send the verified account details on your <strong>WhatsApp</strong>. Once you transfer, Admin or the Mosque Committee will confirm your payment and update the remaining balance.
+        Submit your donation request below. Our Admin team will approve it and send verified account details on your <strong>WhatsApp</strong>. Once you transfer, Admin or the Mosque Committee will confirm payment and update the remaining balance.
       </Alert>
 
       <div className="form-grid-2">
@@ -37,7 +39,10 @@ export default function DonationForm({ form, errors, mosques, requirements, onCh
           name="requirementId"
           required
           placeholder={form.mosqueId ? 'Choose a need' : 'Select mosque first'}
-          options={availableReqs.map((r) => ({ value: r.id, label: `${r.title} (${formatPKR(r.targetAmount)})` }))}
+          options={availableReqs.map((r) => {
+            const rem = calculateRemaining(r.collectedAmount, r.targetAmount);
+            return { value: r.id, label: `${r.title} (${rem > 0 ? `${formatPKR(rem)} needed` : 'Funded'})` };
+          })}
           value={form.requirementId}
           onChange={(e) => onChange('requirementId', e.target.value)}
           error={errors.requirementId}
@@ -47,21 +52,66 @@ export default function DonationForm({ form, errors, mosques, requirements, onCh
 
       {selectedReq && (
         <div style={{ background: 'var(--color-surface-alt)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: 14 }}>
-          <div className="text-xs font-semibold mb-2">{selectedReq.title}</div>
+          <div className="flex justify-between items-center gap-2 mb-2 flex-wrap">
+            <span className="text-xs font-semibold">{selectedReq.title}</span>
+            <span className="text-xs font-semibold text-primary">
+              {isFullyFunded ? 'Fully Funded' : `Max allowed: ${formatPKR(remaining)}`}
+            </span>
+          </div>
           <RequirementProgress collected={selectedReq.collectedAmount} target={selectedReq.targetAmount} showRemaining />
         </div>
       )}
 
+      {isFullyFunded && (
+        <Alert variant="success" title="Campaign Fully Funded">
+          This need has already reached its target. Please select another active campaign to support.
+        </Alert>
+      )}
+
       <div>
-        <label className="form-label" style={{ display: 'block', marginBottom: 8 }}>Amount You Want to Donate (PKR) <span className="required">*</span></label>
+        <label className="form-label" style={{ display: 'block', marginBottom: 8 }}>
+          Amount You Want to Donate (PKR) <span className="required">*</span>
+        </label>
         <div className="amount-grid mb-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(105px, 1fr))' }}>
-          {DONATION_AMOUNTS.map((amt) => (
-            <button key={amt} type="button" className={`amount-chip ${Number(form.amount) === amt ? 'active' : ''}`} onClick={() => onSelectAmount(amt)}>
-              {formatPKR(amt)}
+          {DONATION_AMOUNTS.map((amt) => {
+            const exceeds = remaining !== null && amt > remaining;
+            return (
+              <button
+                key={amt}
+                type="button"
+                disabled={isFullyFunded || exceeds}
+                className={`amount-chip ${Number(form.amount) === amt ? 'active' : ''}`}
+                onClick={() => onSelectAmount(amt)}
+                title={exceeds ? `Exceeds remaining ${formatPKR(remaining)}` : undefined}
+                style={exceeds || isFullyFunded ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
+              >
+                {formatPKR(amt)}
+              </button>
+            );
+          })}
+          {remaining !== null && remaining >= 100 && (
+            <button
+              type="button"
+              className={`amount-chip ${Number(form.amount) === remaining ? 'active' : ''}`}
+              onClick={() => onSelectAmount(remaining)}
+            >
+              Full ({formatPKR(remaining)})
             </button>
-          ))}
+          )}
         </div>
-        <Input name="amount" type="number" min="100" step="100" placeholder="Enter custom amount (min Rs. 100)" value={form.amount} onChange={(e) => onChange('amount', e.target.value)} error={errors.amount} />
+        <Input
+          name="amount"
+          type="number"
+          min="100"
+          max={remaining !== null ? remaining : undefined}
+          step="100"
+          disabled={isFullyFunded}
+          placeholder={remaining !== null ? `Enter amount (Rs. 100 – ${formatPKR(remaining)})` : 'Enter custom amount (min Rs. 100)'}
+          value={form.amount}
+          onChange={(e) => onChange('amount', e.target.value)}
+          error={errors.amount}
+          hint={remaining !== null && !isFullyFunded ? `You cannot donate more than the remaining need of ${formatPKR(remaining)}.` : undefined}
+        />
       </div>
 
       <div className="flex-col gap-4" style={{ borderTop: '1px solid var(--color-border)', paddingTop: 16 }}>
@@ -92,9 +142,15 @@ export default function DonationForm({ form, errors, mosques, requirements, onCh
         </div>
       </div>
 
-      <Button type="submit" variant="primary" size="lg" className="w-full" disabled={submitting}>
-        <MessageCircle size={18} />
-        {submitting ? 'Submitting Request...' : Number(form.amount) > 0 ? `Request to Donate (${formatPKR(form.amount)})` : 'Submit Donation Request'}
+      <Button type="submit" variant="primary" size="lg" className="w-full" disabled={submitting || isFullyFunded}>
+        <i className="fa-brands fa-whatsapp" style={{ fontSize: '1.05rem' }} aria-hidden="true" />
+        {isFullyFunded
+          ? 'Campaign Fully Funded'
+          : submitting
+            ? 'Submitting Request...'
+            : Number(form.amount) > 0
+              ? `Request to Donate (${formatPKR(form.amount)})`
+              : 'Submit Donation Request'}
       </Button>
     </form>
   );

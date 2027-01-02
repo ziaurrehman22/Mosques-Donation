@@ -19,6 +19,7 @@ export const COLLECTIONS = {
   USERS: 'users',
   MESSAGES: 'messages',
   OPINIONS: 'opinions',
+  MANAGED_FUNDS: 'managedFunds',
 };
 
 export function subscribeCollection(name, onData, onError) {

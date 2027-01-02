@@ -1,6 +1,6 @@
 import { createContext, useCallback, useEffect, useState } from 'react';
 import { ROLES, STORAGE_KEYS } from '../utils/constants';
-import { generateId, isDonationConfirmed } from '../utils/currency';
+import { calculateRemaining, generateId, isDonationConfirmed } from '../utils/currency';
 import { loadFromStorage, saveToStorage } from '../utils/localStorage';
 import { useMosques } from '../hooks/useMosques';
 import { broadcastChange, subscribeRealtime } from '../services/realtime';
@@ -19,6 +19,7 @@ export function DonationProvider({ children }) {
   const [donations, setDonations] = useState(() => loadFromStorage(STORAGE_KEYS.DONATIONS, []));
   const [expenses, setExpenses] = useState(() => loadFromStorage(STORAGE_KEYS.EXPENSES, []));
   const [withdrawals, setWithdrawals] = useState(() => loadFromStorage(STORAGE_KEYS.WITHDRAWALS, []));
+  const [managedFunds, setManagedFunds] = useState(() => loadFromStorage(STORAGE_KEYS.MANAGED_FUNDS, []));
   const [auditLogs, setAuditLogs] = useState(() => loadFromStorage(STORAGE_KEYS.AUDIT_LOGS, []));
   const [notifications, setNotifications] = useState(() => loadFromStorage(STORAGE_KEYS.NOTIFICATIONS, []));
 
@@ -36,6 +37,10 @@ export function DonationProvider({ children }) {
         const sorted = [...items].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
         setWithdrawals(sorted); saveToStorage(STORAGE_KEYS.WITHDRAWALS, sorted);
       }),
+      subscribeCollection(COLLECTIONS.MANAGED_FUNDS, (items) => {
+        const sorted = [...items].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+        setManagedFunds(sorted); saveToStorage(STORAGE_KEYS.MANAGED_FUNDS, sorted);
+      }),
       subscribeCollection(COLLECTIONS.AUDIT_LOGS, (items) => {
         const sorted = [...items].sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));
         setAuditLogs(sorted); saveToStorage(STORAGE_KEYS.AUDIT_LOGS, sorted);
@@ -48,6 +53,7 @@ export function DonationProvider({ children }) {
         if (msg.key === STORAGE_KEYS.DONATIONS) setDonations(loadFromStorage(STORAGE_KEYS.DONATIONS, []));
         if (msg.key === STORAGE_KEYS.EXPENSES) setExpenses(loadFromStorage(STORAGE_KEYS.EXPENSES, []));
         if (msg.key === STORAGE_KEYS.WITHDRAWALS) setWithdrawals(loadFromStorage(STORAGE_KEYS.WITHDRAWALS, []));
+        if (msg.key === STORAGE_KEYS.MANAGED_FUNDS) setManagedFunds(loadFromStorage(STORAGE_KEYS.MANAGED_FUNDS, []));
         if (msg.key === STORAGE_KEYS.AUDIT_LOGS) setAuditLogs(loadFromStorage(STORAGE_KEYS.AUDIT_LOGS, []));
         if (msg.key === STORAGE_KEYS.NOTIFICATIONS) setNotifications(loadFromStorage(STORAGE_KEYS.NOTIFICATIONS, []));
       }),
@@ -80,10 +86,23 @@ export function DonationProvider({ children }) {
   // STAGE 1: Donor submits a Donation Request -> "Pending Approval"
   // Committee accounts are strictly blocked from submitting donations.
   const submitDonation = useCallback((payload, user = null) => {
+    if (!user) {
+      return { blocked: true, error: 'Please sign in first to submit a donation request.' };
+    }
     if (user?.role === ROLES.COMMITTEE) {
       return { blocked: true, error: 'Mosque Committee accounts cannot submit donations.' };
     }
     const amount = Number(payload.amount);
+    const req = getRequirementById(payload.requirementId);
+    if (req) {
+      const remaining = calculateRemaining(req.collectedAmount, req.targetAmount);
+      if (remaining <= 0) {
+        return { blocked: true, error: 'This campaign is already fully funded.' };
+      }
+      if (amount > remaining) {
+        return { blocked: true, error: `Maximum allowed donation is Rs. ${remaining.toLocaleString('en-PK')} (remaining balance needed).` };
+      }
+    }
     const id = `DON-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
     const record = {
       id,
@@ -129,12 +148,20 @@ export function DonationProvider({ children }) {
     persist(STORAGE_KEYS.NOTIFICATIONS, setNotifications, (prev) => [...newNotifs, ...prev]);
     newNotifs.forEach((n) => saveDocument(COLLECTIONS.NOTIFICATIONS, n.id, n));
     return record;
-  }, [getMosqueById]);
+  }, [getMosqueById, getRequirementById]);
 
   // STAGE 2: Admin approves the donor's request -> "Awaiting Payment" (progress does NOT change yet!)
   const approveDonationRequest = useCallback((donationId) => {
     const target = donations.find((d) => d.id === donationId);
     if (!target || target.status !== 'Pending Approval') return false;
+    const reqCheck = getRequirementById(target.requirementId);
+    if (reqCheck) {
+      const remaining = calculateRemaining(reqCheck.collectedAmount, reqCheck.targetAmount);
+      if (Number(target.amount) > remaining) {
+        return false;
+      }
+    }
+
     const now = new Date().toISOString();
     persist(STORAGE_KEYS.DONATIONS, setDonations, (prev) =>
       prev.map((d) => (d.id === donationId ? { ...d, status: 'Awaiting Payment', approvedAt: now } : d))
@@ -166,7 +193,7 @@ export function DonationProvider({ children }) {
     persist(STORAGE_KEYS.NOTIFICATIONS, setNotifications, (prev) => [...notifs, ...prev]);
     notifs.forEach((n) => saveDocument(COLLECTIONS.NOTIFICATIONS, n.id, n));
     return true;
-  }, [donations, getMosqueById, logAudit]);
+  }, [donations, getMosqueById, getRequirementById, logAudit]);
 
   // STAGE 3: Admin OR responsible Mosque Committee confirms payment received -> "Confirmed"
   // Updates requirement collectedAmount (e.g. 10,000 goal - 5,000 received = 5,000 remaining).
@@ -177,6 +204,14 @@ export function DonationProvider({ children }) {
     const mosque = getMosqueById(target.mosqueId);
     if (requester && !isMosqueOwner(mosque, requester)) {
       return false;
+    }
+
+    const reqCheck = getRequirementById(target.requirementId);
+    if (reqCheck) {
+      const remaining = calculateRemaining(reqCheck.collectedAmount, reqCheck.targetAmount);
+      if (Number(target.amount) > remaining) {
+        return false;
+      }
     }
 
     const now = new Date().toISOString();
@@ -302,12 +337,131 @@ export function DonationProvider({ children }) {
     removeDocument(COLLECTIONS.WITHDRAWALS, id);
   }, []);
 
+  // MANAGED / BULK DONOR FUNDS (e.g., Donor hands Rs. 100,000 to Admin; Admin distributes in donor's name)
+  const addManagedFund = useCallback((data) => {
+    const total = Number(data.totalAmount) || 0;
+    const id = `FUND-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const record = {
+      id,
+      donorName: data.donorName.trim(),
+      phone: data.phone?.trim() || '',
+      email: data.email?.trim() || '',
+      totalAmount: total,
+      usedAmount: 0,
+      remainingAmount: total,
+      notes: data.notes?.trim() || '',
+      allocations: [],
+      createdAt: new Date().toISOString(),
+    };
+    persist(STORAGE_KEYS.MANAGED_FUNDS, setManagedFunds, (prev) => [record, ...prev]);
+    saveDocument(COLLECTIONS.MANAGED_FUNDS, id, record);
+    logAudit('MANAGED_FUND_ADDED', id, `Received Rs. ${total.toLocaleString('en-PK')} from ${record.donorName}`);
+    return record;
+  }, [logAudit]);
+
+  const allocateManagedFund = useCallback(({ fundId, mosqueId, requirementId, amount, anonymous = false, message = '' }) => {
+    const fund = managedFunds.find((f) => f.id === fundId);
+    const numAmount = Number(amount) || 0;
+    if (!fund) return { error: 'Managed fund not found.' };
+    if (numAmount <= 0) return { error: 'Enter a valid amount.' };
+    if (numAmount > Number(fund.remainingAmount)) {
+      return { error: `Amount exceeds fund balance (Rs. ${Number(fund.remainingAmount).toLocaleString('en-PK')} remaining).` };
+    }
+    const req = getRequirementById(requirementId);
+    if (!req) return { error: 'Selected campaign not found.' };
+    const reqRemaining = calculateRemaining(req.collectedAmount, req.targetAmount);
+    if (reqRemaining <= 0) return { error: 'This campaign is already fully funded.' };
+    if (numAmount > reqRemaining) {
+      return { error: `Maximum allowed for this campaign is Rs. ${reqRemaining.toLocaleString('en-PK')}.` };
+    }
+
+    const now = new Date().toISOString();
+    const donationId = `DON-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const mosque = getMosqueById(mosqueId);
+
+    const donationRecord = {
+      id: donationId,
+      mosqueId,
+      requirementId,
+      donorId: null,
+      donorName: anonymous ? 'Anonymous Donor' : fund.donorName,
+      actualDonorName: fund.donorName,
+      email: fund.email || '',
+      phone: fund.phone || '',
+      amount: numAmount,
+      paymentMethod: 'Managed Fund (via Admin)',
+      referenceId: fund.id,
+      managedFundId: fund.id,
+      anonymous: Boolean(anonymous),
+      message: message?.trim() || 'Donated through Admin Managed Fund',
+      date: now,
+      approvedAt: now,
+      confirmedAt: now,
+      confirmedBy: 'Admin (Managed Fund)',
+      status: 'Confirmed',
+    };
+
+    const allocEntry = {
+      id: generateId('alloc'),
+      donationId,
+      mosqueId,
+      mosqueName: mosque?.name || 'Mosque',
+      requirementId,
+      requirementTitle: req.title,
+      amount: numAmount,
+      date: now,
+    };
+
+    const nextUsed = Number(fund.usedAmount || 0) + numAmount;
+    const nextRemaining = Math.max(0, Number(fund.totalAmount || 0) - nextUsed);
+    const nextAllocations = [allocEntry, ...(fund.allocations || [])];
+
+    persist(STORAGE_KEYS.DONATIONS, setDonations, (prev) => [donationRecord, ...prev]);
+    saveDocument(COLLECTIONS.DONATIONS, donationId, donationRecord);
+    applyDonationToRequirement(requirementId, numAmount);
+
+    persist(STORAGE_KEYS.MANAGED_FUNDS, setManagedFunds, (prev) =>
+      prev.map((f) =>
+        f.id === fundId
+          ? { ...f, usedAmount: nextUsed, remainingAmount: nextRemaining, allocations: nextAllocations }
+          : f
+      )
+    );
+    patchDocument(COLLECTIONS.MANAGED_FUNDS, fundId, {
+      usedAmount: nextUsed,
+      remainingAmount: nextRemaining,
+      allocations: nextAllocations,
+    });
+
+    const notif = {
+      id: generateId('notif'),
+      role: 'committee',
+      mosqueId,
+      title: 'Donation received (Managed Fund)',
+      message: `${donationRecord.donorName} donated Rs. ${numAmount.toLocaleString('en-PK')} to ${req.title} via Admin Managed Fund.`,
+      date: now,
+      read: false,
+    };
+    persist(STORAGE_KEYS.NOTIFICATIONS, setNotifications, (prev) => [notif, ...prev]);
+    saveDocument(COLLECTIONS.NOTIFICATIONS, notif.id, notif);
+    logAudit('MANAGED_FUND_ALLOCATED', fundId, `Allocated Rs. ${numAmount.toLocaleString('en-PK')} to ${req.title} (${donationId})`);
+
+    return { success: true, donation: donationRecord };
+  }, [managedFunds, getRequirementById, getMosqueById, applyDonationToRequirement, logAudit]);
+
+  const deleteManagedFund = useCallback((fundId) => {
+    persist(STORAGE_KEYS.MANAGED_FUNDS, setManagedFunds, (prev) => prev.filter((f) => f.id !== fundId));
+    removeDocument(COLLECTIONS.MANAGED_FUNDS, fundId);
+    logAudit('MANAGED_FUND_DELETED', fundId, 'Removed managed donor fund record');
+  }, [logAudit]);
+
   return (
     <DonationContext.Provider
       value={{
         donations,
         expenses,
         withdrawals,
+        managedFunds,
         auditLogs,
         notifications,
         totalDonatedAll: donations.filter((d) => isDonationConfirmed(d.status)).reduce((s, d) => s + (Number(d.amount) || 0), 0),
@@ -327,6 +481,9 @@ export function DonationProvider({ children }) {
         requestWithdrawal,
         updateWithdrawalStatus,
         deleteWithdrawal,
+        addManagedFund,
+        allocateManagedFund,
+        deleteManagedFund,
         logAudit,
         markNotificationRead: useCallback((id) => {
           persist(STORAGE_KEYS.NOTIFICATIONS, setNotifications, (prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));

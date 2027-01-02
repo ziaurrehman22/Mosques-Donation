@@ -16,11 +16,18 @@ export function validateLoginForm({ email, password }) {
   return errors;
 }
 
-export function validateDonationForm({ mosqueId, requirementId, amount, donorName, email, phone, anonymous }) {
+export function validateDonationForm({ mosqueId, requirementId, amount, donorName, email, phone, anonymous }, maxAmount = null) {
   const errors = {};
+  const numericAmount = Number(amount);
   if (!mosqueId) errors.mosqueId = 'Select a mosque.';
   if (!requirementId) errors.requirementId = 'Select a requirement.';
-  if (!Number(amount) || Number(amount) < 100) errors.amount = 'Minimum donation is Rs. 100.';
+  if (maxAmount !== null && maxAmount <= 0) {
+    errors.amount = 'This campaign is already fully funded.';
+  } else if (!numericAmount || numericAmount < 100) {
+    errors.amount = 'Minimum donation is Rs. 100.';
+  } else if (maxAmount !== null && numericAmount > maxAmount) {
+    errors.amount = `Maximum allowed is Rs. ${Number(maxAmount).toLocaleString('en-PK')} (remaining balance needed).`;
+  }
   if (!anonymous && !donorName?.trim()) errors.donorName = 'Name is required unless donating anonymously.';
   if (!email?.trim()) errors.email = 'Email is required.';
   else if (!isValidEmail(email)) errors.email = 'Enter a valid email.';

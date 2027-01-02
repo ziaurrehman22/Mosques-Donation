@@ -10,9 +10,10 @@ import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
 import { useConfirm } from '../../hooks/useConfirm';
 import { validateDonationForm } from '../../utils/validation';
-import { formatDate, formatPKR } from '../../utils/currency';
+import { buildWhatsAppUrl, calculateRemaining, formatDate, formatPKR } from '../../utils/currency';
 import { printDonationReceipt } from '../../utils/receipt';
 import { ROLES } from '../../utils/constants';
+import { ADMIN_WHATSAPP } from '../../config/adminConfig';
 
 export default function Donate() {
   const [searchParams] = useSearchParams();
@@ -83,10 +84,16 @@ export default function Donate() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const errs = validateDonationForm(form);
-    if (Object.keys(errs).length) { setErrors(errs); showToast('Please fill required fields.', 'error'); return; }
+    const selectedReq = getRequirementById(form.requirementId);
+    const maxAmount = selectedReq ? calculateRemaining(selectedReq.collectedAmount, selectedReq.targetAmount) : null;
+    const errs = validateDonationForm(form, maxAmount);
+    if (Object.keys(errs).length) {
+      setErrors(errs);
+      showToast(errs.amount || 'Please fill required fields correctly.', 'error');
+      return;
+    }
     const mName = getMosqueById(form.mosqueId)?.name || 'this mosque';
-    const rTitle = getRequirementById(form.requirementId)?.title || 'this campaign';
+    const rTitle = selectedReq?.title || 'this campaign';
     const ok = await confirm({
       title: 'Submit Donation Request?',
       message: `Send a request for ${formatPKR(form.amount)} toward "${rTitle}" (${mName})? Our team will approve it and contact you on WhatsApp (${form.phone}) with account details.`,
@@ -153,7 +160,30 @@ export default function Donate() {
         <div className="container">
           <div className="donate-layout">
             <DonationForm form={form} errors={errors} mosques={selectable} requirements={requirements} onChange={handleChange} onSelectAmount={(a) => handleChange('amount', a)} onSubmit={handleSubmit} submitting={submitting} />
-            <DonationSummary mosque={getMosqueById(form.mosqueId)} requirement={getRequirementById(form.requirementId)} amount={form.amount} />
+            <div className="flex-col gap-4">
+              <DonationSummary mosque={getMosqueById(form.mosqueId)} requirement={getRequirementById(form.requirementId)} amount={form.amount} />
+              <div className="card card-body islamic-pattern-bg" style={{ borderColor: 'rgba(212,175,55,0.4)' }}>
+                <div className="flex items-center gap-2 mb-2">
+                  <i className="fa-solid fa-hand-holding-heart text-gold" style={{ fontSize: '1.1rem' }} aria-hidden="true" />
+                  <h3 style={{ fontSize: '1.02rem' }}>Bulk / Managed Donation Fund</h3>
+                </div>
+                <p className="text-xs text-secondary mb-4" style={{ lineHeight: 1.6 }}>
+                  Want to donate a large amount together (e.g., <strong>Rs. 50,000 or Rs. 100,000+</strong>)? Hand it over to our Admin team via WhatsApp and we will distribute it across verified mosques <strong>in your name</strong>.
+                </p>
+                <a
+                  href={buildWhatsAppUrl(
+                    ADMIN_WHATSAPP,
+                    `Assalamu Alaikum! My name is ${currentUser?.name || 'a donor'}. I would like to contribute a Bulk / Managed Donation Fund on AL-MINAR so Admin can distribute it across needy mosques in my name.`
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-whatsapp btn-sm w-full"
+                >
+                  <i className="fa-brands fa-whatsapp" style={{ fontSize: '1rem' }} aria-hidden="true" />
+                  Contact Admin for Bulk Fund
+                </a>
+              </div>
+            </div>
           </div>
         </div>
       </section>

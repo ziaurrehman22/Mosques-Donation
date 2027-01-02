@@ -14,9 +14,10 @@ import { ADMIN_NAV } from './adminNav';
 export default function AdminDashboard() {
   const { donors, pendingCommitteesCount } = useAuth();
   const { mosques, requirements } = useMosques();
-  const { donations, totalDonatedAll, pendingDonationsCount, pendingWithdrawalsCount } = useDonations();
+  const { donations, managedFunds, totalDonatedAll, pendingDonationsCount, pendingWithdrawalsCount } = useDonations();
   const pendingMosques = mosques.filter((m) => m.status === 'Pending Verification');
   const awaitingPaymentCount = donations.filter((d) => d.status === 'Awaiting Payment').length;
+  const managedBalance = managedFunds.reduce((s, f) => s + (Number(f.remainingAmount) || 0), 0);
 
   const cityCounts = mosques.reduce((acc, m) => {
     acc[m.city] = (acc[m.city] || 0) + requirements.filter((r) => r.mosqueId === m.id).reduce((s, r) => s + (Number(r.collectedAmount) || 0), 0);
@@ -54,6 +55,10 @@ export default function AdminDashboard() {
         <Link to="/admin/withdrawals" className="card card-body card-hover flex justify-between items-center">
           <div><div className="text-xs text-secondary">Withdrawal Queue</div><div className="font-semibold" style={{ fontSize: '1.1rem' }}>{pendingWithdrawalsCount} Pending Requests</div></div>
           <Badge variant="warning">Manage</Badge>
+        </Link>
+        <Link to="/admin/managed-funds" className="card card-body card-hover flex justify-between items-center">
+          <div><div className="text-xs text-secondary">Managed Bulk Funds ({managedFunds.length})</div><div className="font-semibold" style={{ fontSize: '1.1rem' }}>{formatCompactPKR(managedBalance)} Available</div></div>
+          <Badge variant="success">Allocate</Badge>
         </Link>
       </div>
 
