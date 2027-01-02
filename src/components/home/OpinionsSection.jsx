@@ -7,8 +7,8 @@ import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
 import { useConfirm } from '../../hooks/useConfirm';
 import { COLLECTIONS, removeDocument, saveDocument, subscribeCollection } from '../../services/firestore';
-import { publishUpdate, subscribeUpdates } from '../../services/realtime';
-import { readStorage, writeStorage } from '../../utils/localStorage';
+import { broadcastChange, subscribeRealtime } from '../../services/realtime';
+import { loadFromStorage, saveToStorage } from '../../utils/localStorage';
 import { ROLES, STORAGE_KEYS } from '../../utils/constants';
 import { formatDate, generateId } from '../../utils/currency';
 
@@ -23,7 +23,7 @@ export default function OpinionsSection() {
   const { showToast } = useToast();
   const confirm = useConfirm();
 
-  const [opinions, setOpinions] = useState(() => sortNewest(readStorage(STORAGE_KEYS.OPINIONS, [])));
+  const [opinions, setOpinions] = useState(() => sortNewest(loadFromStorage(STORAGE_KEYS.OPINIONS, [])));
   const [name, setName] = useState(currentUser?.name || '');
   const [message, setMessage] = useState('');
   const [rating, setRating] = useState(5);
@@ -37,11 +37,11 @@ export default function OpinionsSection() {
     const unsubCloud = subscribeCollection(COLLECTIONS.OPINIONS, (items) => {
       const sorted = sortNewest(items);
       setOpinions(sorted);
-      writeStorage(STORAGE_KEYS.OPINIONS, sorted);
+      saveToStorage(STORAGE_KEYS.OPINIONS, sorted);
     });
-    const unsubLocal = subscribeUpdates((channel) => {
-      if (channel === STORAGE_KEYS.OPINIONS) {
-        setOpinions(sortNewest(readStorage(STORAGE_KEYS.OPINIONS, [])));
+    const unsubLocal = subscribeRealtime(({ key }) => {
+      if (key === STORAGE_KEYS.OPINIONS) {
+        setOpinions(sortNewest(loadFromStorage(STORAGE_KEYS.OPINIONS, [])));
       }
     });
     return () => {
@@ -79,8 +79,8 @@ export default function OpinionsSection() {
 
     const next = sortNewest([entry, ...opinions]);
     setOpinions(next);
-    writeStorage(STORAGE_KEYS.OPINIONS, next);
-    publishUpdate(STORAGE_KEYS.OPINIONS);
+    saveToStorage(STORAGE_KEYS.OPINIONS, next);
+    broadcastChange(STORAGE_KEYS.OPINIONS);
     await saveDocument(COLLECTIONS.OPINIONS, id, entry);
 
     setMessage('');
@@ -101,8 +101,8 @@ export default function OpinionsSection() {
 
     const next = opinions.filter((item) => item.id !== op.id);
     setOpinions(next);
-    writeStorage(STORAGE_KEYS.OPINIONS, next);
-    publishUpdate(STORAGE_KEYS.OPINIONS);
+    saveToStorage(STORAGE_KEYS.OPINIONS, next);
+    broadcastChange(STORAGE_KEYS.OPINIONS);
     await removeDocument(COLLECTIONS.OPINIONS, op.id);
     showToast('Opinion removed.', 'info');
   };
