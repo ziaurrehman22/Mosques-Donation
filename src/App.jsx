@@ -36,12 +36,13 @@ import MyMosque from './pages/committee/MyMosque';
 import CommitteeManageRequirements from './pages/committee/ManageRequirements';
 import AddRequirement from './pages/committee/AddRequirement';
 import CommitteeDonations from './pages/committee/CommitteeDonations';
+import CommitteeFinances from './pages/committee/CommitteeFinances';
 
 import { DONOR_NAV } from './pages/donor/donorNav';
 import DonorDashboard from './pages/donor/DonorDashboard';
 import MyDonations from './pages/donor/MyDonations';
+import AllDonors from './pages/donor/AllDonors';
 import SavedMosques from './pages/donor/SavedMosques';
-import DonorProfile from './pages/donor/DonorProfile';
 
 import AdminLogin from './pages/AdminLogin';
 import { ADMIN_NAV } from './pages/admin/adminNav';
@@ -51,6 +52,9 @@ import VerificationRequests from './pages/admin/VerificationRequests';
 import ManageDonations from './pages/admin/ManageDonations';
 import AdminManageRequirements from './pages/admin/ManageRequirements';
 import ManageDonors from './pages/admin/ManageDonors';
+import ManageWithdrawals from './pages/admin/ManageWithdrawals';
+import ManageExpenses from './pages/admin/ManageExpenses';
+import AuditLogs from './pages/admin/AuditLogs';
 import AdminReports from './pages/admin/AdminReports';
 
 function ScrollToTop() {
@@ -104,17 +108,19 @@ export default function App() {
                 <Route path="/committee/requirements" element={<ProtectedRoute allowedRoles={[ROLES.COMMITTEE]}><CommitteeManageRequirements /></ProtectedRoute>} />
                 <Route path="/committee/add-requirement" element={<ProtectedRoute allowedRoles={[ROLES.COMMITTEE]}><AddRequirement /></ProtectedRoute>} />
                 <Route path="/committee/donations" element={<ProtectedRoute allowedRoles={[ROLES.COMMITTEE]}><CommitteeDonations mode="donations" /></ProtectedRoute>} />
+                <Route path="/committee/withdrawals" element={<ProtectedRoute allowedRoles={[ROLES.COMMITTEE]}><CommitteeFinances mode="withdrawals" /></ProtectedRoute>} />
+                <Route path="/committee/expenses" element={<ProtectedRoute allowedRoles={[ROLES.COMMITTEE]}><CommitteeFinances mode="expenses" /></ProtectedRoute>} />
                 <Route path="/committee/donors" element={<ProtectedRoute allowedRoles={[ROLES.COMMITTEE]}><CommitteeDonations mode="donors" /></ProtectedRoute>} />
                 <Route path="/committee/notifications" element={<ProtectedRoute allowedRoles={[ROLES.COMMITTEE]}><NotificationsPage roleLabel="Mosque Committee" navItems={COMMITTEE_NAV} roleKey="committee" /></ProtectedRoute>} />
                 <Route path="/committee/settings" element={<ProtectedRoute allowedRoles={[ROLES.COMMITTEE]}><ProfileSettingsPage roleLabel="Mosque Committee" navItems={COMMITTEE_NAV} /></ProtectedRoute>} />
 
                 <Route path="/donor" element={<ProtectedRoute allowedRoles={[ROLES.DONOR]}><DonorDashboard /></ProtectedRoute>} />
                 <Route path="/donor/my-donations" element={<ProtectedRoute allowedRoles={[ROLES.DONOR]}><MyDonations /></ProtectedRoute>} />
+                <Route path="/donor/all-donors" element={<ProtectedRoute allowedRoles={[ROLES.DONOR]}><AllDonors /></ProtectedRoute>} />
                 <Route path="/donor/saved-mosques" element={<ProtectedRoute allowedRoles={[ROLES.DONOR]}><SavedMosques mode="mosques" /></ProtectedRoute>} />
                 <Route path="/donor/saved-requirements" element={<ProtectedRoute allowedRoles={[ROLES.DONOR]}><SavedMosques mode="requirements" /></ProtectedRoute>} />
                 <Route path="/donor/notifications" element={<ProtectedRoute allowedRoles={[ROLES.DONOR]}><NotificationsPage roleLabel="Donor" navItems={DONOR_NAV} roleKey="donor" /></ProtectedRoute>} />
-                <Route path="/donor/profile" element={<ProtectedRoute allowedRoles={[ROLES.DONOR]}><DonorProfile pageTitle="Profile" /></ProtectedRoute>} />
-                <Route path="/donor/settings" element={<ProtectedRoute allowedRoles={[ROLES.DONOR]}><DonorProfile pageTitle="Settings" /></ProtectedRoute>} />
+                <Route path="/donor/settings" element={<ProtectedRoute allowedRoles={[ROLES.DONOR]}><ProfileSettingsPage roleLabel="Donor Account" navItems={DONOR_NAV} pageTitle="Profile & Settings" /></ProtectedRoute>} />
 
                 <Route path="/admin" element={<AdminGate><AdminDashboard /></AdminGate>} />
                 <Route path="/admin/mosques" element={<AdminGate><ManageMosques /></AdminGate>} />
@@ -122,6 +128,9 @@ export default function App() {
                 <Route path="/admin/donations" element={<AdminGate><ManageDonations /></AdminGate>} />
                 <Route path="/admin/requirements" element={<AdminGate><AdminManageRequirements /></AdminGate>} />
                 <Route path="/admin/donors" element={<AdminGate><ManageDonors /></AdminGate>} />
+                <Route path="/admin/withdrawals" element={<AdminGate><ManageWithdrawals /></AdminGate>} />
+                <Route path="/admin/expenses" element={<AdminGate><ManageExpenses /></AdminGate>} />
+                <Route path="/admin/audit-logs" element={<AdminGate><AuditLogs /></AdminGate>} />
                 <Route path="/admin/reports" element={<AdminGate><AdminReports /></AdminGate>} />
                 <Route path="/admin/notifications" element={<AdminGate><NotificationsPage roleLabel="Super Admin" navItems={ADMIN_NAV} roleKey="admin" /></AdminGate>} />
                 <Route path="/admin/settings" element={<AdminGate><ProfileSettingsPage roleLabel="Super Admin" navItems={ADMIN_NAV} pageTitle="Admin Settings" /></AdminGate>} />

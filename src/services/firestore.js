@@ -12,9 +12,13 @@ export const COLLECTIONS = {
   MOSQUES: 'mosques',
   REQUIREMENTS: 'requirements',
   DONATIONS: 'donations',
+  EXPENSES: 'expenses',
+  WITHDRAWALS: 'withdrawals',
+  AUDIT_LOGS: 'auditLogs',
   NOTIFICATIONS: 'notifications',
   USERS: 'users',
   MESSAGES: 'messages',
+  OPINIONS: 'opinions',
 };
 
 export function subscribeCollection(name, onData, onError) {

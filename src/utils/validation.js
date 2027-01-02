@@ -24,7 +24,8 @@ export function validateDonationForm({ mosqueId, requirementId, amount, donorNam
   if (!anonymous && !donorName?.trim()) errors.donorName = 'Name is required unless donating anonymously.';
   if (!email?.trim()) errors.email = 'Email is required.';
   else if (!isValidEmail(email)) errors.email = 'Enter a valid email.';
-  if (phone && !isValidPhone(phone)) errors.phone = 'Enter a valid phone number.';
+  if (!phone?.trim()) errors.phone = 'WhatsApp number is required so our team can send account details.';
+  else if (!isValidPhone(phone)) errors.phone = 'Enter a valid WhatsApp / phone number.';
   return errors;
 }
 

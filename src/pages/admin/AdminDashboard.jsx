@@ -12,10 +12,11 @@ import { formatCompactPKR, formatPKR } from '../../utils/currency';
 import { ADMIN_NAV } from './adminNav';
 
 export default function AdminDashboard() {
-  const { donors } = useAuth();
+  const { donors, pendingCommitteesCount } = useAuth();
   const { mosques, requirements } = useMosques();
-  const { donations, totalDonatedAll, pendingDonationsCount } = useDonations();
+  const { donations, totalDonatedAll, pendingDonationsCount, pendingWithdrawalsCount } = useDonations();
   const pendingMosques = mosques.filter((m) => m.status === 'Pending Verification');
+  const awaitingPaymentCount = donations.filter((d) => d.status === 'Awaiting Payment').length;
 
   const cityCounts = mosques.reduce((acc, m) => {
     acc[m.city] = (acc[m.city] || 0) + requirements.filter((r) => r.mosqueId === m.id).reduce((s, r) => s + (Number(r.collectedAmount) || 0), 0);
@@ -29,19 +30,30 @@ export default function AdminDashboard() {
         <StatCard icon={Building2} label="Total Mosques" value={mosques.length} />
         <StatCard icon={ShieldCheck} label="Verified" value={mosques.filter((m) => m.verified).length} />
         <StatCard icon={Clock} label="Pending Mosques" value={pendingMosques.length} />
-        <StatCard icon={HandCoins} label="Pending Donations" value={pendingDonationsCount} trend="Needs review" />
+        <StatCard icon={HandCoins} label="Pending Requests" value={pendingDonationsCount} trend={`${awaitingPaymentCount} awaiting payment`} />
         <StatCard icon={ClipboardList} label="Active Needs" value={requirements.filter((r) => r.status === 'Active').length} />
-        <StatCard icon={Users} label="Approved Total" value={formatCompactPKR(totalDonatedAll)} trend={`${donors.length} donors`} />
+        <StatCard icon={Users} label="Confirmed Total" value={formatCompactPKR(totalDonatedAll)} trend={`${donors.length} donors`} />
       </div>
 
       <div className="grid-2 mb-5">
+        <Link to="/admin/donors" className="card card-body card-hover flex justify-between items-center">
+          <div><div className="text-xs text-secondary">Committee Accounts</div><div className="font-semibold" style={{ fontSize: '1.1rem' }}>{pendingCommitteesCount} Pending Approval</div></div>
+          <Badge variant="warning">Review</Badge>
+        </Link>
         <Link to="/admin/verifications" className="card card-body card-hover flex justify-between items-center">
-          <div><div className="text-xs text-secondary">Verification Queue</div><div className="font-semibold" style={{ fontSize: '1.15rem' }}>{pendingMosques.length} Mosque Requests</div></div>
+          <div><div className="text-xs text-secondary">Verification Queue</div><div className="font-semibold" style={{ fontSize: '1.1rem' }}>{pendingMosques.length} Mosque Requests</div></div>
           <Badge variant="warning">Review</Badge>
         </Link>
         <Link to="/admin/donations" className="card card-body card-hover flex justify-between items-center">
-          <div><div className="text-xs text-secondary">Donation Queue</div><div className="font-semibold" style={{ fontSize: '1.15rem' }}>{pendingDonationsCount} Pending Donations</div></div>
-          <Badge variant={getStatusBadgeVariant('Pending Approval')}>Approve</Badge>
+          <div>
+            <div className="text-xs text-secondary">Donation Queue</div>
+            <div className="font-semibold" style={{ fontSize: '1.1rem' }}>{pendingDonationsCount} Pending • {awaitingPaymentCount} Awaiting Payment</div>
+          </div>
+          <Badge variant={getStatusBadgeVariant(pendingDonationsCount > 0 ? 'Pending Approval' : 'Awaiting Payment')}>Manage</Badge>
+        </Link>
+        <Link to="/admin/withdrawals" className="card card-body card-hover flex justify-between items-center">
+          <div><div className="text-xs text-secondary">Withdrawal Queue</div><div className="font-semibold" style={{ fontSize: '1.1rem' }}>{pendingWithdrawalsCount} Pending Requests</div></div>
+          <Badge variant="warning">Manage</Badge>
         </Link>
       </div>
 

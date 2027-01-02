@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { Menu, LogOut, X } from 'lucide-react';
-import BrandLogo from '../common/BrandLogo';
 import { useAuth } from '../../hooks/useAuth';
+import { useTheme } from '../../context/ThemeContext';
 import { useConfirm } from '../../hooks/useConfirm';
 import { useToast } from '../../hooks/useToast';
+import { Menu, LogOut, X, Sun, Moon } from 'lucide-react';
+
+import BrandLogo from '../common/BrandLogo';
 
 export default function DashboardLayout({ roleLabel, navItems, pageTitle, children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { currentUser, adminUser, logout, logoutAdmin } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
   const confirm = useConfirm();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -67,6 +70,15 @@ export default function DashboardLayout({ roleLabel, navItems, pageTitle, childr
             <h1 style={{ fontSize: '1.15rem', fontWeight: 600 }}>{pageTitle}</h1>
           </div>
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              className="theme-toggle-btn"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={isDark ? 'Light mode' : 'Dark mode'}
+            >
+              {isDark ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
             <div style={{ textAlign: 'right' }}>
               <div className="text-sm font-semibold">{activeProfile?.name || 'User'}</div>
               {activeProfile?.email && activeProfile.email !== 'admin' && <div className="text-xs text-secondary">{activeProfile.email}</div>}

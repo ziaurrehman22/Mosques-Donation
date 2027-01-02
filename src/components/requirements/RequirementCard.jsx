@@ -2,13 +2,17 @@ import { Link } from 'react-router-dom';
 import { MapPin, Building2, Bookmark } from 'lucide-react';
 import Badge, { getStatusBadgeVariant } from '../common/Badge';
 import RequirementProgress from './RequirementProgress';
+import { useAuth } from '../../hooks/useAuth';
 import { useMosques } from '../../hooks/useMosques';
 import { useToast } from '../../hooks/useToast';
+import { ROLES } from '../../utils/constants';
 
 export default function RequirementCard({ requirement, mosque, showStatus = false }) {
-  const { savedRequirements, toggleSaveRequirement } = useMosques();
+  const { currentUser } = useAuth();
+  const { savedRequirements, toggleSaveRequirement, getUserMosque } = useMosques();
   const { showToast } = useToast();
   const isSaved = savedRequirements.includes(requirement.id);
+  const isCommittee = currentUser?.role === ROLES.COMMITTEE || Boolean(getUserMosque(currentUser));
 
   return (
     <article className="card card-hover req-card">
@@ -29,11 +33,11 @@ export default function RequirementCard({ requirement, mosque, showStatus = fals
         <RequirementProgress collected={requirement.collectedAmount} target={requirement.targetAmount} />
         <div className="req-card-footer">
           <Link to={`/requirements/${requirement.id}`} className="btn btn-soft btn-sm" style={{ flex: 1 }}>Details</Link>
-          {requirement.status === 'Active' ? (
+          {requirement.status === 'Active' && !isCommittee ? (
             <Link to={`/donate?mosqueId=${requirement.mosqueId}&requirementId=${requirement.id}`} className="btn btn-primary btn-sm" style={{ flex: 1 }}>Donate</Link>
-          ) : (
+          ) : requirement.status !== 'Active' ? (
             <span className="btn btn-ghost btn-sm" style={{ flex: 1, cursor: 'default' }}>{requirement.status}</span>
-          )}
+          ) : null}
         </div>
       </div>
     </article>

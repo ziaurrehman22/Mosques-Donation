@@ -1,11 +1,11 @@
-import { LayoutDashboard, Compass, HandCoins, Heart, Bookmark, Bell, User, Settings } from 'lucide-react';
+import { LayoutDashboard, Compass, HandCoins, Users, Heart, Bookmark, Bell, Settings } from 'lucide-react';
 export const DONOR_NAV = [
   { to: '/donor', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/mosques', label: 'Explore Mosques', icon: Compass },
   { to: '/donor/my-donations', label: 'My Donations', icon: HandCoins },
+  { to: '/donor/all-donors', label: 'All Donors', icon: Users },
   { to: '/donor/saved-mosques', label: 'Saved Mosques', icon: Heart },
-  { to: '/donor/saved-requirements', label: 'Saved Needs', icon: Bookmark },
+  { to: '/donor/saved-requirements', label: 'Saved Campaigns', icon: Bookmark },
   { to: '/donor/notifications', label: 'Notifications', icon: Bell },
-  { to: '/donor/profile', label: 'Profile', icon: User },
-  { to: '/donor/settings', label: 'Settings', icon: Settings },
+  { to: '/donor/settings', label: 'Profile & Settings', icon: Settings },
 ];

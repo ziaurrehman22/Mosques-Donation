@@ -1,28 +1,36 @@
-/* MASJID CONNECT — Design Tokens & Brand Identity */
+/* MASJID CONNECT — Enterprise Design System (Light & Dark Mode) */
 :root {
-  --color-primary: #075B46;
-  --color-secondary: #12805C;
-  --color-light-green: #E8F3ED;
-  --color-dark-green: #063D32;
-  --color-bg: #FAFAF7;
+  /* Brand Palette */
+  --color-primary: #064E3B;
+  --color-dark-green: #022C22;
+  --color-secondary: #166534;
+  --color-light-green: #E6F2EC;
+  --color-gold: #D4AF37;
+  --color-gold-soft: #FBF6E6;
+
+  /* Neutrals */
+  --color-bg: #F8F7F2;
+  --color-surface: #FFFFFF;
+  --color-surface-alt: #F3F4F1;
   --color-white: #FFFFFF;
-  --color-gold: #C6A15B;
-  --color-gold-soft: #F7F1E3;
-  --color-text: #202820;
-  --color-text-secondary: #777777;
-  --color-border: #EAECE8;
+  --color-text: #1F2937;
+  --color-text-secondary: #6B7280;
+  --color-border: #E5E7EB;
 
-  --color-success: #12805C;
-  --color-success-bg: #E8F3ED;
-  --color-warning: #9A7225;
-  --color-warning-bg: #FBF4E4;
-  --color-danger: #B33A3A;
-  --color-danger-bg: #FBECEC;
-  --color-info: #2C5E7A;
-  --color-info-bg: #EAF2F6;
+  /* Semantic */
+  --color-success: #16A34A;
+  --color-success-bg: #EAF7EE;
+  --color-warning: #D97706;
+  --color-warning-bg: #FEF5E6;
+  --color-danger: #DC2626;
+  --color-danger-bg: #FDECEC;
+  --color-info: #2563EB;
+  --color-info-bg: #EFF4FF;
 
-  --font-sans: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-arabic: 'Noto Naskh Arabic', serif;
+  /* Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-heading: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  --font-arabic: 'Noto Sans Arabic', sans-serif;
 
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
@@ -31,9 +39,10 @@
   --text-xl: 1.25rem;
   --text-2xl: 1.5rem;
   --text-3xl: 2rem;
-  --text-4xl: 2.625rem;
-  --text-5xl: 3.125rem;
+  --text-4xl: 2.5rem;
+  --text-5xl: 3.15rem;
 
+  /* Spacing */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -46,21 +55,48 @@
   --space-16: 4rem;
   --space-20: 5rem;
 
+  /* Radius */
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
-  --radius-xl: 24px;
+  --radius-xl: 22px;
   --radius-full: 9999px;
 
-  --shadow-xs: 0 1px 2px rgba(6, 61, 50, 0.04);
-  --shadow-sm: 0 2px 8px rgba(6, 61, 50, 0.06);
-  --shadow-md: 0 8px 24px rgba(6, 61, 50, 0.08);
-  --shadow-lg: 0 16px 40px rgba(6, 61, 50, 0.12);
+  /* Elevation */
+  --shadow-xs: 0 1px 2px rgba(2, 44, 34, 0.05);
+  --shadow-sm: 0 2px 10px rgba(2, 44, 34, 0.06);
+  --shadow-md: 0 10px 28px rgba(2, 44, 34, 0.09);
+  --shadow-lg: 0 20px 44px rgba(2, 44, 34, 0.14);
 
+  /* Layout */
   --container-max: 1240px;
   --navbar-height: 74px;
-  --sidebar-width: 260px;
+  --sidebar-width: 262px;
 
+  /* Motion */
   --transition-fast: 160ms ease;
   --transition-base: 220ms ease;
+}
+
+/* Dark Theme */
+[data-theme="dark"] {
+  --color-bg: #0B1412;
+  --color-surface: #12201D;
+  --color-surface-alt: #172A25;
+  --color-white: #12201D;
+  --color-light-green: rgba(22, 101, 52, 0.28);
+  --color-gold-soft: rgba(212, 175, 55, 0.16);
+  --color-text: #F3F4F6;
+  --color-text-secondary: #9CA3AF;
+  --color-border: #233832;
+
+  --color-success-bg: rgba(22, 163, 74, 0.18);
+  --color-warning-bg: rgba(217, 119, 6, 0.18);
+  --color-danger-bg: rgba(220, 38, 38, 0.18);
+  --color-info-bg: rgba(37, 99, 235, 0.18);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.38);
+  --shadow-lg: 0 20px 44px rgba(0, 0, 0, 0.45);
 }

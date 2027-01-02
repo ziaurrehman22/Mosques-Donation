@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Heart, Building2, ShieldCheck } from 'lucide-react';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
 import Alert from '../../components/common/Alert';
+import { IMAGES } from '../../assets/images';
 import { useAuth } from '../../hooks/useAuth';
 import { useMosques } from '../../hooks/useMosques';
 import { useToast } from '../../hooks/useToast';
@@ -27,7 +29,9 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [mode, setMode] = useState('login');
+  const isFromRegister = location.state?.from === '/register-mosque';
+  const [mode, setMode] = useState(isFromRegister ? 'signup' : 'login');
+  const [accountType, setAccountType] = useState(isFromRegister ? ROLES.COMMITTEE : ROLES.DONOR);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -39,14 +43,18 @@ export default function Login() {
 
   const getRedirectPath = (userObj) => {
     const from = location.state?.from;
-    if (from && !from.startsWith('/admin') && from !== '/login') return from;
-    if (getUserMosque(userObj)) return '/committee';
+    if (from && !from.startsWith('/admin') && from !== '/login') {
+      if (from === '/donate' && userObj?.role === ROLES.COMMITTEE) return '/committee';
+      return from;
+    }
+    if (getUserMosque(userObj) || userObj?.role === ROLES.COMMITTEE) return '/committee';
     return ROLE_HOME_ROUTE[userObj?.role] || '/';
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setAuthError('');
+
     if (mode === 'signup') {
       const errs = {};
       if (!name.trim()) errs.name = 'Name is required.';
@@ -55,10 +63,14 @@ export default function Login() {
       if (Object.keys(errs).length) { setErrors(errs); return; }
 
       setSubmitting(true);
-      const res = await registerUser({ name, email, password, phone, role: ROLES.DONOR });
+      const res = await registerUser({ name, email, password, phone, role: accountType });
       setSubmitting(false);
       if (!res.success) { setAuthError(res.error); return; }
-      showToast('Account created!', 'success');
+      if (accountType === ROLES.COMMITTEE) {
+        showToast('Committee account created! Pending Admin approval.', 'warning');
+      } else {
+        showToast('Donor account created & active!', 'success');
+      }
       navigate(getRedirectPath(res.user));
       return;
     }
@@ -77,83 +89,141 @@ export default function Login() {
   const handleGoogleAuth = async () => {
     setAuthError('');
     setGoogleLoading(true);
-    const result = await signInWithGoogle();
+    const result = await signInWithGoogle(mode === 'signup' ? accountType : ROLES.DONOR);
     setGoogleLoading(false);
     if (!result.success) { setAuthError(result.error); return; }
-    showToast(`Welcome, ${result.user.name}!`, 'success');
+    if (result.user.role === ROLES.COMMITTEE && result.user.accountStatus === 'Pending Approval') {
+      showToast('Committee account awaiting Admin approval.', 'warning');
+    } else {
+      showToast(`Welcome, ${result.user.name}!`, 'success');
+    }
     navigate(getRedirectPath(result.user));
   };
 
-  const isFromRegister = location.state?.from === '/register-mosque';
-
   return (
     <section className="auth-page islamic-pattern-bg">
-      <div className="container" style={{ maxWidth: 460 }}>
-        <div className="card card-body" style={{ padding: 28 }}>
-          {isFromRegister && (
-            <Alert variant="warning" title="Login Required" className="mb-4">
-              Please sign in or create an account first to register a mosque.
-            </Alert>
-          )}
-
-          <div className="tabs mb-5">
-            <button
-              type="button"
-              className={`tab-btn ${mode === 'login' ? 'active' : ''}`}
-              onClick={() => { setMode('login'); setErrors({}); setAuthError(''); }}
-              style={{ flex: 1 }}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              className={`tab-btn ${mode === 'signup' ? 'active' : ''}`}
-              onClick={() => { setMode('signup'); setErrors({}); setAuthError(''); }}
-              style={{ flex: 1 }}
-            >
-              Create Account
-            </button>
+      <div className="container">
+        <div className="auth-split">
+          <div className="auth-split-media">
+            <img src={IMAGES.mosqueIslamabad} alt="Peaceful mosque architecture" />
+            <div>
+              <span className="font-arabic text-gold" style={{ fontSize: '1.25rem', display: 'block', marginBottom: 10 }}>
+                السَّلَامُ عَلَيْكُمْ
+              </span>
+              <h1 style={{ color: '#FFFFFF', fontSize: '1.9rem', marginBottom: 10 }}>
+                Masjid Connect
+              </h1>
+              <p className="text-sm" style={{ color: 'rgba(255,255,255,0.82)', lineHeight: 1.65 }}>
+                Donors get instant access to support verified mosques. Mosque Committees can manage their mosque and publish campaigns after Admin approval.
+              </p>
+              <div className="flex items-center gap-2 text-xs mt-4" style={{ color: '#F5E2A3' }}>
+                <ShieldCheck size={15} />
+                <span>Verified &amp; Transparent Charity Platform</span>
+              </div>
+            </div>
           </div>
 
-          {authError && (
-            <Alert variant="error" className="mb-4" onClose={() => setAuthError('')}>
-              {authError}
-            </Alert>
-          )}
-
-          <button
-            type="button"
-            className="btn-google"
-            onClick={handleGoogleAuth}
-            disabled={googleLoading || submitting}
-          >
-            <GoogleIcon />
-            <span>{googleLoading ? 'Connecting Google...' : mode === 'signup' ? 'Sign up with Google' : 'Continue with Google'}</span>
-          </button>
-
-          <div className="auth-divider">or with email</div>
-
-          <form onSubmit={handleSubmit} className="flex-col gap-4" noValidate>
-            {mode === 'signup' && (
-              <Input label="Full Name" name="name" required value={name} onChange={(e) => { setName(e.target.value); setErrors((p) => ({ ...p, name: '' })); }} error={errors.name} />
+          <div className="auth-split-form">
+            {isFromRegister && (
+              <Alert variant="warning" title="Login Required" className="mb-4">
+                Please sign in or create a Mosque Committee account first to register your mosque.
+              </Alert>
             )}
-            <Input label="Email" name="email" type="email" required value={email} onChange={(e) => { setEmail(e.target.value); setErrors((p) => ({ ...p, email: '' })); }} error={errors.email} />
+
+            <div className="tabs mb-4">
+              <button
+                type="button"
+                className={`tab-btn ${mode === 'login' ? 'active' : ''}`}
+                onClick={() => { setMode('login'); setErrors({}); setAuthError(''); }}
+                style={{ flex: 1 }}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                className={`tab-btn ${mode === 'signup' ? 'active' : ''}`}
+                onClick={() => { setMode('signup'); setErrors({}); setAuthError(''); }}
+                style={{ flex: 1 }}
+              >
+                Create Account
+              </button>
+            </div>
+
             {mode === 'signup' && (
-              <Input label="Phone (Optional)" name="phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
-            )}
-            <Input label="Password" name="password" type="password" required value={password} onChange={(e) => { setPassword(e.target.value); setErrors((p) => ({ ...p, password: '' })); }} error={errors.password} />
-            {mode === 'login' && (
-              <div className="text-sm" style={{ textAlign: 'right' }}>
-                <Link to="/forgot-password" className="text-primary font-medium">Forgot Password?</Link>
+              <div className="mb-4">
+                <div className="form-label mb-2">Choose Account Type <span className="required">*</span></div>
+                <div className="role-picker">
+                  <button
+                    type="button"
+                    className={`role-option ${accountType === ROLES.DONOR ? 'active' : ''}`}
+                    onClick={() => setAccountType(ROLES.DONOR)}
+                  >
+                    <span className="role-option-title"><Heart size={15} className="text-primary" /> Donor</span>
+                    <span className="role-option-desc">Instant access to browse &amp; donate right away.</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`role-option ${accountType === ROLES.COMMITTEE ? 'active' : ''}`}
+                    onClick={() => setAccountType(ROLES.COMMITTEE)}
+                  >
+                    <span className="role-option-title"><Building2 size={15} className="text-primary" /> Mosque Committee</span>
+                    <span className="role-option-desc">Needs Admin approval. Cannot donate.</span>
+                  </button>
+                </div>
+                {accountType === ROLES.COMMITTEE && (
+                  <Alert variant="info" className="mt-3">
+                    Committee accounts stay open so you can register your mosque and track approval, but cannot submit donations.
+                  </Alert>
+                )}
               </div>
             )}
-            <Button type="submit" variant="primary" size="lg" className="w-full" disabled={submitting || googleLoading}>
-              {submitting ? (mode === 'signup' ? 'Creating Account...' : 'Signing In...') : (mode === 'signup' ? 'Create Account' : 'Login')}
-            </Button>
-          </form>
 
-          <div className="text-center text-xs text-secondary mt-5">
-            Mosque committee? <Link to="/register-mosque" className="text-primary font-semibold">Register Mosque</Link>
+            {authError && (
+              <Alert variant="error" className="mb-4" onClose={() => setAuthError('')}>
+                {authError}
+              </Alert>
+            )}
+
+            <button
+              type="button"
+              className="btn-google"
+              onClick={handleGoogleAuth}
+              disabled={googleLoading || submitting}
+            >
+              <GoogleIcon />
+              <span>
+                {googleLoading
+                  ? 'Connecting Google...'
+                  : mode === 'signup'
+                    ? `Sign up with Google (${accountType === ROLES.COMMITTEE ? 'Committee' : 'Donor'})`
+                    : 'Continue with Google'}
+              </span>
+            </button>
+
+            <div className="auth-divider">or with email</div>
+
+            <form onSubmit={handleSubmit} className="flex-col gap-3" noValidate>
+              {mode === 'signup' && (
+                <Input label="Full Name" name="name" required value={name} onChange={(e) => { setName(e.target.value); setErrors((p) => ({ ...p, name: '' })); }} error={errors.name} />
+              )}
+              <Input label="Email" name="email" type="email" required value={email} onChange={(e) => { setEmail(e.target.value); setErrors((p) => ({ ...p, email: '' })); }} error={errors.email} />
+              {mode === 'signup' && (
+                <Input label="Phone (Optional)" name="phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
+              )}
+              <Input label="Password" name="password" type="password" required value={password} onChange={(e) => { setPassword(e.target.value); setErrors((p) => ({ ...p, password: '' })); }} error={errors.password} />
+              {mode === 'login' && (
+                <div className="text-xs" style={{ textAlign: 'right' }}>
+                  <Link to="/forgot-password" className="text-primary font-medium">Forgot Password?</Link>
+                </div>
+              )}
+              <Button type="submit" variant="primary" size="lg" className="w-full mt-2" disabled={submitting || googleLoading}>
+                {submitting
+                  ? (mode === 'signup' ? 'Creating Account...' : 'Signing In...')
+                  : mode === 'signup'
+                    ? (accountType === ROLES.COMMITTEE ? 'Request Committee Account' : 'Create Donor Account')
+                    : 'Login'}
+              </Button>
+            </form>
           </div>
         </div>
       </div>

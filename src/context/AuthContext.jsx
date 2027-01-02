@@ -12,6 +12,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { auth, db, googleProvider } from '../config/firebase';
 import { ADMIN_PASSKEY } from '../config/adminConfig';
 import { ROLES, STORAGE_KEYS } from '../utils/constants';
+import { generateId } from '../utils/currency';
 import { loadFromStorage, removeFromStorage, saveToStorage } from '../utils/localStorage';
 import { broadcastChange, subscribeRealtime } from '../services/realtime';
 import {
@@ -80,7 +81,6 @@ export function AuthProvider({ children }) {
     return saved && saved.sig === getPasskeySignature(ADMIN_PASSKEY) ? saved.user || DEFAULT_ADMIN : null;
   });
 
-  // Prevents onAuthStateChanged from overwriting a newly registered committee/donor doc
   const pendingProfileRef = useRef(null);
 
   useEffect(() => { saveToStorage(STORAGE_KEYS.USERS, users); }, [users]);
@@ -89,12 +89,18 @@ export function AuthProvider({ children }) {
     else removeFromStorage(STORAGE_KEYS.CURRENT_USER);
   }, [currentUser]);
 
-  // Listen to Firestore users collection (for Admin donors list & real-time updates)
+  // Real-time Firestore users listener (keeps committee approval status synced live!)
   useEffect(() => {
     const unsubFirestore = subscribeCollection(COLLECTIONS.USERS, (items) => {
       const sorted = [...items].sort((a, b) => (b.joinedAt || '').localeCompare(a.joinedAt || ''));
       setUsers(sorted);
       saveToStorage(STORAGE_KEYS.USERS, sorted);
+      // Keep active session synced when Admin approves/rejects/suspends a committee account live
+      setCurrentUser((prev) => {
+        if (!prev) return null;
+        const fresh = sorted.find((u) => u.id === prev.id);
+        return fresh ? { ...prev, ...fresh } : prev;
+      });
     });
     const unsubTab = subscribeRealtime((msg) => {
       if (msg.key === STORAGE_KEYS.USERS) setUsers(loadFromStorage(STORAGE_KEYS.USERS, []));
@@ -105,7 +111,6 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  // Load or initialize Firestore user profile from a Firebase Auth user
   const syncUserProfile = useCallback(async (fbUser, overrides = null) => {
     const userRef = doc(db, COLLECTIONS.USERS, fbUser.uid);
     let existing = null;
@@ -119,6 +124,7 @@ export function AuthProvider({ children }) {
     if (existing) {
       const merged = {
         ...existing,
+        accountStatus: existing.accountStatus || (existing.role === ROLES.COMMITTEE ? 'Active' : 'Active'),
         photoURL: existing.photoURL || fbUser.photoURL || '',
       };
       if (!existing.photoURL && fbUser.photoURL) {
@@ -128,11 +134,16 @@ export function AuthProvider({ children }) {
     }
 
     const base = overrides || (pendingProfileRef.current?.uid === fbUser.uid ? pendingProfileRef.current.data : null);
+    const chosenRole = base?.role === ROLES.COMMITTEE ? ROLES.COMMITTEE : ROLES.DONOR;
+    // Donors get instant access; Mosque Committee accounts require Admin approval
+    const accountStatus = chosenRole === ROLES.COMMITTEE ? 'Pending Approval' : 'Active';
+
     const profile = {
       id: fbUser.uid,
       name: base?.name || fbUser.displayName || fbUser.email?.split('@')[0] || 'User',
       email: (fbUser.email || base?.email || '').toLowerCase(),
-      role: base?.role || ROLES.DONOR,
+      role: chosenRole,
+      accountStatus,
       mosqueId: base?.mosqueId || null,
       phone: base?.phone || '',
       city: base?.city || '',
@@ -143,6 +154,19 @@ export function AuthProvider({ children }) {
     };
 
     await saveDocument(COLLECTIONS.USERS, fbUser.uid, profile);
+
+    if (chosenRole === ROLES.COMMITTEE) {
+      const notif = {
+        id: generateId('notif'),
+        role: 'admin',
+        title: 'New Mosque Committee account',
+        message: `${profile.name} (${profile.email}) requested a Mosque Committee account and is awaiting approval.`,
+        date: new Date().toISOString(),
+        read: false,
+      };
+      saveDocument(COLLECTIONS.NOTIFICATIONS, notif.id, notif);
+    }
+
     setUsers((prev) => {
       const exists = prev.some((u) => u.id === profile.id);
       const next = exists ? prev.map((u) => (u.id === profile.id ? profile : u)) : [profile, ...prev];
@@ -153,7 +177,6 @@ export function AuthProvider({ children }) {
     return profile;
   }, []);
 
-  // Keep React auth state synced with Firebase Auth session
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
       if (!fbUser) {
@@ -168,7 +191,6 @@ export function AuthProvider({ children }) {
     return () => unsubscribe();
   }, [syncUserProfile]);
 
-  // Expire saved admin passkey session if ADMIN_PASSKEY changed in code
   useEffect(() => {
     const saved = loadFromStorage(STORAGE_KEYS.ADMIN_SESSION, null);
     if (saved && saved.sig !== getPasskeySignature(ADMIN_PASSKEY)) {
@@ -189,13 +211,14 @@ export function AuthProvider({ children }) {
     }
   }, [syncUserProfile]);
 
-  const signInWithGoogle = useCallback(async () => {
+  const signInWithGoogle = useCallback(async (preferredRole = ROLES.DONOR) => {
     try {
       const cred = await signInWithPopup(auth, googleProvider);
+      const role = preferredRole === ROLES.COMMITTEE ? ROLES.COMMITTEE : ROLES.DONOR;
       const profile = await syncUserProfile(cred.user, {
-        name: cred.user.displayName || cred.user.email?.split('@')[0] || 'Donor',
+        name: cred.user.displayName || cred.user.email?.split('@')[0] || 'User',
         email: cred.user.email,
-        role: ROLES.DONOR,
+        role,
         provider: 'google.com',
       });
       setCurrentUser(profile);
@@ -208,10 +231,11 @@ export function AuthProvider({ children }) {
   const registerUser = useCallback(async (userData) => {
     try {
       const normalized = String(userData.email || '').trim().toLowerCase();
+      const role = userData.role === ROLES.COMMITTEE ? ROLES.COMMITTEE : ROLES.DONOR;
       const draft = {
         name: userData.name.trim(),
         email: normalized,
-        role: userData.role || ROLES.DONOR,
+        role,
         mosqueId: userData.mosqueId || null,
         phone: userData.phone || '',
         city: userData.city || '',
@@ -235,6 +259,38 @@ export function AuthProvider({ children }) {
       return { success: false, error: getAuthErrorMessage(error) };
     }
   }, [syncUserProfile]);
+
+  const updateUserStatus = useCallback((userId, accountStatus, reason = '') => {
+    const updates = { accountStatus, statusReason: reason || '' };
+    setUsers((prev) => {
+      const next = prev.map((u) => (u.id === userId ? { ...u, ...updates } : u));
+      saveToStorage(STORAGE_KEYS.USERS, next);
+      broadcastChange(STORAGE_KEYS.USERS);
+      return next;
+    });
+    patchDocument(COLLECTIONS.USERS, userId, updates);
+    const notif = {
+      id: generateId('notif'),
+      role: 'committee',
+      userId,
+      title: `Account ${accountStatus}`,
+      message: reason
+        ? `Your account status is now ${accountStatus}. Note: ${reason}`
+        : `Your Mosque Committee account status is now ${accountStatus}.`,
+      date: new Date().toISOString(),
+      read: false,
+    };
+    saveDocument(COLLECTIONS.NOTIFICATIONS, notif.id, notif);
+    const audit = {
+      id: generateId('audit'),
+      adminId: 'admin-master',
+      action: `USER_STATUS_${accountStatus.toUpperCase().replace(/\s+/g, '_')}`,
+      target: userId,
+      details: reason || `Updated account status to ${accountStatus}`,
+      timestamp: new Date().toISOString(),
+    };
+    saveDocument(COLLECTIONS.AUDIT_LOGS, audit.id, audit);
+  }, []);
 
   const resetPassword = useCallback(async (email) => {
     try {
@@ -272,11 +328,7 @@ export function AuthProvider({ children }) {
   }, [currentUser]);
 
   const logout = useCallback(async () => {
-    try {
-      await signOut(auth);
-    } catch (err) {
-      console.warn('Sign out warning:', err?.message || err);
-    }
+    try { await signOut(auth); } catch (err) { console.warn('Sign out warning:', err?.message || err); }
     setCurrentUser(null);
   }, []);
 
@@ -308,6 +360,8 @@ export function AuthProvider({ children }) {
       value={{
         users,
         donors: users.filter((u) => u.role === ROLES.DONOR),
+        committees: users.filter((u) => u.role === ROLES.COMMITTEE),
+        pendingCommitteesCount: users.filter((u) => u.role === ROLES.COMMITTEE && u.accountStatus === 'Pending Approval').length,
         currentUser,
         authLoading,
         isAuthenticated: Boolean(currentUser),
@@ -316,6 +370,7 @@ export function AuthProvider({ children }) {
         logout,
         registerUser,
         resetPassword,
+        updateUserStatus,
         deleteUser,
         updateProfile,
         adminUser,

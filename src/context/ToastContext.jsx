@@ -1,4 +1,4 @@
-import { createContext, useCallback, useState } from 'react';
+import { createContext, useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
 import { generateId } from '../utils/currency';
 
@@ -11,17 +11,48 @@ const TOAST_ICONS = {
   info: Info,
 };
 
+// Importance-based durations: minor info dismisses quickly; errors/warnings stay longer.
+const DEFAULT_DURATIONS = {
+  info: 2200,
+  success: 3200,
+  warning: 5200,
+  error: 7000,
+};
+
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
+  const timersRef = useRef({});
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      Object.values(timers).forEach((t) => window.clearTimeout(t));
+    };
+  }, []);
 
   const removeToast = useCallback((id) => {
+    if (timersRef.current[id]) {
+      window.clearTimeout(timersRef.current[id]);
+      delete timersRef.current[id];
+    }
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const showToast = useCallback((message, type = 'success', duration = 3600) => {
+  const showToast = useCallback((message, type = 'success', duration) => {
     const id = generateId('toast');
-    setToasts((prev) => [...prev.slice(-3), { id, message, type, duration }]);
-    window.setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), duration);
+    const resolvedDuration = typeof duration === 'number'
+      ? duration
+      : (DEFAULT_DURATIONS[type] || DEFAULT_DURATIONS.info);
+
+    setToasts((prev) => {
+      const next = [...prev.slice(-3), { id, message, type, duration: resolvedDuration }];
+      return next;
+    });
+
+    timersRef.current[id] = window.setTimeout(() => {
+      delete timersRef.current[id];
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, resolvedDuration);
   }, []);
 
   return (

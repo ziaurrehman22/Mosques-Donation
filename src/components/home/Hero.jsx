@@ -1,27 +1,71 @@
 import { Link } from 'react-router-dom';
-import { ShieldCheck, ArrowRight } from 'lucide-react';
+import { ArrowRight, ShieldCheck, HeartHandshake } from 'lucide-react';
 import { IMAGES } from '../../assets/images';
+import { useAuth } from '../../hooks/useAuth';
+import { useMosques } from '../../hooks/useMosques';
+import { ROLES } from '../../utils/constants';
+import { formatCompactPKR } from '../../utils/currency';
 
 export default function Hero({ stats }) {
+  const { currentUser } = useAuth();
+  const { getUserMosque } = useMosques();
+  const isCommittee = currentUser?.role === ROLES.COMMITTEE || Boolean(getUserMosque(currentUser));
+
   return (
-    <section className="hero-section islamic-pattern-bg">
-      <div className="container hero-grid">
+    <section className="hero-cover">
+      <img src={IMAGES.heroMosque} alt="Grand white marble mosque" className="hero-cover-img" />
+      <div className="hero-cover-overlay" aria-hidden="true" />
+      <div className="container hero-cover-content">
         <div>
-          <div className="hero-badge"><span className="hero-badge-dot" /><span>Together for Our Mosques</span></div>
-          <h1 className="hero-title">Every Mosque Deserves a <span>Helping Hand.</span></h1>
-          <p className="hero-desc">Discover verified mosque needs across Pakistan and support essential community projects.</p>
-          <div className="hero-actions">
-            <Link to="/requirements" className="btn btn-primary btn-lg">Explore Needs <ArrowRight size={17} /></Link>
-            <Link to="/register-mosque" className="btn btn-outline btn-lg">Register Mosque</Link>
+          <div className="hero-cover-badge">
+            <ShieldCheck size={14} />
+            <span>Verified Mosque Charity Platform</span>
+          </div>
+          <h1>
+            Together, We Build Stronger <span>Mosques</span> and Communities
+          </h1>
+          <p>
+            Discover verified mosques, support transparent campaigns, and make a lasting difference with real-time progress tracking.
+          </p>
+          <div className="flex flex-wrap gap-3" style={{ justifyContent: 'inherit' }}>
+            <Link to="/mosques" className="btn btn-gold btn-lg">
+              Explore Mosques <ArrowRight size={17} />
+            </Link>
+            {isCommittee ? (
+              <Link to="/committee" className="btn btn-outline-white btn-lg">
+                Mosque Dashboard
+              </Link>
+            ) : (
+              <Link to="/donate" className="btn btn-outline-white btn-lg">
+                <HeartHandshake size={18} /> Start Donating
+              </Link>
+            )}
           </div>
         </div>
-        <div className="hero-visual">
-          <div className="hero-arch-frame"><img src={IMAGES.heroMosque} alt="White marble Pakistani mosque" /></div>
-          <div className="hero-float-card">
-            <div className="hero-float-icon"><ShieldCheck size={20} /></div>
-            <div><strong>{stats?.verifiedMosques ?? 0} Verified</strong><span>Admin-reviewed committees</span></div>
+
+        <aside className="hero-side-card" aria-label="Live Platform Statistics">
+          <div className="text-xs font-semibold" style={{ color: '#F5E2A3', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+            Live Platform Overview
           </div>
-        </div>
+          <div className="hero-side-grid">
+            <div className="hero-side-stat">
+              <strong>{stats?.verifiedMosques ?? 0}</strong>
+              <span>Verified Mosques</span>
+            </div>
+            <div className="hero-side-stat">
+              <strong>{stats?.activeCampaigns ?? 0}</strong>
+              <span>Active Campaigns</span>
+            </div>
+            <div className="hero-side-stat">
+              <strong>{formatCompactPKR(stats?.totalRaised ?? 0)}</strong>
+              <span>Confirmed Raised</span>
+            </div>
+            <div className="hero-side-stat">
+              <strong>{stats?.completedCampaigns ?? 0}</strong>
+              <span>Completed Needs</span>
+            </div>
+          </div>
+        </aside>
       </div>
     </section>
   );

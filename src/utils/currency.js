@@ -29,3 +29,18 @@ export function formatDate(isoDate) {
 export function generateId(prefix = 'id') {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
+
+export function isDonationConfirmed(status) {
+  return status === 'Confirmed' || status === 'Approved';
+}
+
+export function buildWhatsAppUrl(phone, message = '') {
+  let digits = String(phone || '').replace(/\D/g, '');
+  if (!digits) return '';
+  // Normalize Pakistani local numbers (03xx...) to international (923xx...)
+  if (digits.startsWith('0') && digits.length === 11) {
+    digits = `92${digits.slice(1)}`;
+  }
+  const encoded = encodeURIComponent(message);
+  return `https://wa.me/${digits}${encoded ? `?text=${encoded}` : ''}`;
+}

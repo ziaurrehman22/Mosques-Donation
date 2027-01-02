@@ -1,18 +1,24 @@
 import { Link, useParams } from 'react-router-dom';
-import { MapPin, ShieldCheck, Clock, Heart, Phone, Mail, FileCheck2, Users, Calendar, ArrowLeft, PlusCircle } from 'lucide-react';
+import { useAuth } from '../../hooks/useAuth';
+import { useMosques } from '../../hooks/useMosques';
+import { useDonations } from '../../hooks/useDonations';
+import { useToast } from '../../hooks/useToast';
+import { ROLES } from '../../utils/constants';
+import { formatDate, formatPKR, isDonationConfirmed } from '../../utils/currency';
+import { MapPin, ShieldCheck, Clock, Heart, Phone, Mail, FileCheck2, Users, Calendar, ArrowLeft, PlusCircle, Share2, HandCoins } from 'lucide-react';
+
 import Badge from '../../components/common/Badge';
 import RequirementCard from '../../components/requirements/RequirementCard';
 import EmptyState from '../../components/common/EmptyState';
-import { useAuth } from '../../hooks/useAuth';
-import { useMosques } from '../../hooks/useMosques';
-import { useToast } from '../../hooks/useToast';
 
 export default function MosqueDetails() {
   const { id } = useParams();
   const { currentUser } = useAuth();
-  const { getMosqueById, isMosqueOwner, requirements, savedMosques, toggleSaveMosque } = useMosques();
+  const { getMosqueById, isMosqueOwner, getUserMosque, requirements, savedMosques, toggleSaveMosque } = useMosques();
+  const { donations } = useDonations();
   const { showToast } = useToast();
   const mosque = getMosqueById(id);
+  const isCommittee = currentUser?.role === ROLES.COMMITTEE || Boolean(getUserMosque(currentUser));
 
   if (!mosque) {
     return (
@@ -23,6 +29,10 @@ export default function MosqueDetails() {
   const mosqueReqs = requirements.filter((r) => r.mosqueId === mosque.id);
   const activeReqs = mosqueReqs.filter((r) => r.status === 'Active');
   const otherReqs = mosqueReqs.filter((r) => r.status !== 'Active');
+  const confirmedDonations = donations
+    .filter((d) => d.mosqueId === mosque.id && isDonationConfirmed(d.status))
+    .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+  const totalConfirmed = confirmedDonations.reduce((sum, d) => sum + (Number(d.amount) || 0), 0);
   const isSaved = savedMosques.includes(mosque.id);
   const canManage = isMosqueOwner(mosque, currentUser);
 
@@ -45,10 +55,24 @@ export default function MosqueDetails() {
                     <PlusCircle size={15} /> Request Donation
                   </Link>
                 )}
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(window.location.href);
+                      showToast('Mosque link copied!', 'success');
+                    } catch {
+                      showToast('Copy failed.', 'warning');
+                    }
+                  }}
+                  className="btn btn-outline-white btn-sm"
+                >
+                  <Share2 size={14} /> Share
+                </button>
                 <button type="button" onClick={() => { toggleSaveMosque(mosque.id); showToast(isSaved ? 'Removed.' : 'Saved!', 'info'); }} className={isSaved ? 'btn btn-gold btn-sm' : 'btn btn-outline-white btn-sm'}>
                   <Heart size={15} fill={isSaved ? 'currentColor' : 'none'} /> {isSaved ? 'Saved' : 'Save'}
                 </button>
-                <Link to={`/donate?mosqueId=${mosque.id}`} className="btn btn-primary btn-sm">Support</Link>
+                {!isCommittee && <Link to={`/donate?mosqueId=${mosque.id}`} className="btn btn-primary btn-sm">Donate</Link>}
               </div>
             </div>
           </div>
@@ -81,7 +105,55 @@ export default function MosqueDetails() {
           )}
         </div>
         {activeReqs.length ? <div className="grid-3 mb-8">{activeReqs.map((r) => <RequirementCard key={r.id} requirement={r} mosque={mosque} />)}</div> : <EmptyState title="No active requirements" />}
-        {otherReqs.length > 0 && (<><h3 className="mb-4" style={{ fontSize: '1.2rem' }}>Other Needs</h3><div className="grid-3">{otherReqs.map((r) => <RequirementCard key={r.id} requirement={r} mosque={mosque} showStatus />)}</div></>)}
+        {otherReqs.length > 0 && (<><h3 className="mb-4" style={{ fontSize: '1.2rem' }}>Other Needs</h3><div className="grid-3 mb-8">{otherReqs.map((r) => <RequirementCard key={r.id} requirement={r} mosque={mosque} showStatus />)}</div></>)}
+
+        {/* Transparent Donors List */}
+        <div className="card card-body mt-6">
+          <div className="flex justify-between items-center flex-wrap gap-3 mb-4">
+            <div className="flex items-center gap-3">
+              <div className="dash-stat-icon" style={{ width: 40, height: 40 }}><HandCoins size={18} /></div>
+              <div>
+                <h2 style={{ fontSize: '1.2rem', marginBottom: 2 }}>
+                  Donors & Contributions <span className="text-secondary font-normal">({confirmedDonations.length})</span>
+                </h2>
+                <p className="text-xs text-secondary">Verified donors who have contributed to {mosque.name}.</p>
+              </div>
+            </div>
+            <Badge variant="success">Total Confirmed: {formatPKR(totalConfirmed)}</Badge>
+          </div>
+
+          {confirmedDonations.length === 0 ? (
+            <EmptyState
+              icon={Users}
+              title="No confirmed donations yet"
+              description="Be the first to support this mosque and help complete its active needs."
+            />
+          ) : (
+            <div className="activity-list">
+              {confirmedDonations.map((d) => {
+                const displayName = d.anonymous ? 'Anonymous Donor' : (d.donorName || 'Donor');
+                const initial = displayName.charAt(0).toUpperCase();
+                const reqTitle = mosqueReqs.find((r) => r.id === d.requirementId)?.title || 'General Support';
+                return (
+                  <div key={d.id} className="activity-item" style={{ alignItems: 'center' }}>
+                    <div className="dashboard-avatar" style={{ flexShrink: 0 }}>{initial}</div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <strong className="text-sm">{displayName}</strong>
+                        <Badge variant="success">Confirmed</Badge>
+                      </div>
+                      <div className="text-xs text-secondary">
+                        {reqTitle} • {formatDate(d.date)}
+                      </div>
+                      {d.message && <div className="text-xs text-secondary" style={{ marginTop: 3 }}>“{d.message}”</div>}
+                    </div>
+                    <strong className="text-sm text-primary" style={{ flexShrink: 0 }}>{formatPKR(d.amount)}</strong>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

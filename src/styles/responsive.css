@@ -11,7 +11,13 @@
 @media (max-width: 960px) {
   .nav-links, .nav-actions { display: none; }
   .nav-mobile-toggle { display: inline-flex; }
-  .hero-grid, .donate-layout { grid-template-columns: 1fr; }
+  .hero-grid, .donate-layout, .hero-cover-content, .auth-split { grid-template-columns: 1fr; }
+  .hero-cover { min-height: auto; }
+  .hero-cover-content { padding: 44px 0 64px; text-align: center; }
+  .hero-cover p { margin-left: auto; margin-right: auto; }
+  .hero-cover h1 { font-size: 2.2rem; }
+  .auth-split-media { min-height: 220px; padding: 24px; }
+  .auth-split-form { padding: 24px; }
   .hero-grid { text-align: center; gap: var(--space-8); }
   .hero-desc { margin-left: auto; margin-right: auto; }
   .hero-actions { justify-content: center; }

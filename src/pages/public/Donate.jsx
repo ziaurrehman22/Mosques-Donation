@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Clock } from 'lucide-react';
+import { Clock, Printer, Building2 } from 'lucide-react';
 import DonationForm from '../../components/donation/DonationForm';
 import DonationSummary from '../../components/donation/DonationSummary';
+import Alert from '../../components/common/Alert';
 import { useMosques } from '../../hooks/useMosques';
 import { useDonations } from '../../hooks/useDonations';
 import { useAuth } from '../../hooks/useAuth';
@@ -10,14 +11,18 @@ import { useToast } from '../../hooks/useToast';
 import { useConfirm } from '../../hooks/useConfirm';
 import { validateDonationForm } from '../../utils/validation';
 import { formatDate, formatPKR } from '../../utils/currency';
+import { printDonationReceipt } from '../../utils/receipt';
+import { ROLES } from '../../utils/constants';
 
 export default function Donate() {
   const [searchParams] = useSearchParams();
-  const { mosques, requirements, getMosqueById, getRequirementById } = useMosques();
+  const { mosques, requirements, getMosqueById, getRequirementById, getUserMosque } = useMosques();
   const { submitDonation } = useDonations();
   const { currentUser } = useAuth();
   const { showToast } = useToast();
   const confirm = useConfirm();
+
+  const isCommittee = currentUser?.role === ROLES.COMMITTEE || Boolean(getUserMosque(currentUser));
 
   const verifiedMosques = mosques.filter((m) => m.verified);
   const selectable = verifiedMosques.length ? verifiedMosques : mosques;
@@ -50,6 +55,27 @@ export default function Donate() {
     }));
   }, [currentUser]);
 
+  // Committee accounts remain open for management, but CANNOT donate.
+  if (isCommittee) {
+    return (
+      <section className="section">
+        <div className="container" style={{ maxWidth: 560 }}>
+          <div className="card card-body text-center" style={{ padding: '40px 28px' }}>
+            <div className="empty-state-icon"><Building2 size={26} /></div>
+            <h1 style={{ fontSize: '1.5rem', marginBottom: 10 }}>Committee Account Notice</h1>
+            <Alert variant="warning" className="mb-5" style={{ textAlign: 'left' }}>
+              You are signed in with a <strong>Mosque Committee</strong> account. Committee accounts can stay active to manage their mosque and donation requests, but cannot submit donations.
+            </Alert>
+            <div className="flex justify-center flex-wrap gap-3">
+              <Link to="/committee" className="btn btn-primary btn-sm">Open Mosque Dashboard</Link>
+              <Link to="/mosques" className="btn btn-outline btn-sm">Explore Mosques</Link>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   const handleChange = (field, value) => {
     setForm((p) => ({ ...p, [field]: value }));
     if (errors[field]) setErrors((p) => ({ ...p, [field]: '' }));
@@ -60,40 +86,54 @@ export default function Donate() {
     const errs = validateDonationForm(form);
     if (Object.keys(errs).length) { setErrors(errs); showToast('Please fill required fields.', 'error'); return; }
     const mName = getMosqueById(form.mosqueId)?.name || 'this mosque';
-    const rTitle = getRequirementById(form.requirementId)?.title || 'this need';
+    const rTitle = getRequirementById(form.requirementId)?.title || 'this campaign';
     const ok = await confirm({
-      title: 'Confirm Donation Submission?',
-      message: `Submit ${formatPKR(form.amount)} for "${rTitle}" (${mName})? It will remain Pending Approval until verified.`,
-      confirmText: 'Submit Donation',
+      title: 'Submit Donation Request?',
+      message: `Send a request for ${formatPKR(form.amount)} toward "${rTitle}" (${mName})? Our team will approve it and contact you on WhatsApp (${form.phone}) with account details.`,
+      confirmText: 'Send Request',
       variant: 'primary',
     });
     if (!ok) return;
+
     setSubmitting(true);
-    window.setTimeout(() => {
-      setReceipt(submitDonation({ ...form, donorId: currentUser?.id || null }));
-      setSubmitting(false);
-      showToast('Submitted for approval!', 'success');
-    }, 200);
+    const created = submitDonation({ ...form, donorId: currentUser?.id || null }, currentUser);
+    setSubmitting(false);
+    if (created?.blocked) {
+      showToast(created.error, 'error');
+      return;
+    }
+    setReceipt(created);
+    showToast('Donation request submitted! Admin will contact you on WhatsApp.', 'success');
   };
 
   if (receipt) {
+    const rMosque = getMosqueById(receipt.mosqueId);
+    const rReq = getRequirementById(receipt.requirementId);
     return (
       <section className="section-sm">
-        <div className="container" style={{ maxWidth: 540 }}>
+        <div className="container" style={{ maxWidth: 560 }}>
           <div className="card card-body text-center" style={{ padding: '32px 24px' }}>
             <div className="empty-state-icon" style={{ background: 'var(--color-warning-bg)', color: 'var(--color-warning)' }}><Clock size={26} /></div>
-            <h1 style={{ fontSize: '1.5rem', marginBottom: 6 }}>Pending Approval</h1>
-            <p className="text-sm text-secondary mb-5">JazakAllah Khair. Progress updates once verified and approved.</p>
+            <h1 style={{ fontSize: '1.5rem', marginBottom: 6 }}>Request Submitted</h1>
+            <p className="text-sm text-secondary mb-5">
+              JazakAllah Khair! Our Admin team will review your request, contact you on WhatsApp with account details, and update the remaining balance once payment is confirmed by Admin or the Mosque Committee.
+            </p>
             <div className="flex-col gap-2 text-sm mb-5" style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: 14, textAlign: 'left' }}>
-              <div className="flex justify-between"><span className="text-secondary">Receipt</span><strong>{receipt.id}</strong></div>
-              <div className="flex justify-between"><span className="text-secondary">Mosque</span><strong>{getMosqueById(receipt.mosqueId)?.name}</strong></div>
-              <div className="flex justify-between"><span className="text-secondary">Need</span><strong>{getRequirementById(receipt.requirementId)?.title}</strong></div>
+              <div className="flex justify-between"><span className="text-secondary">Request ID</span><strong>{receipt.id}</strong></div>
+              <div className="flex justify-between"><span className="text-secondary">Status</span><strong style={{ color: 'var(--color-warning)' }}>{receipt.status}</strong></div>
+              <div className="flex justify-between"><span className="text-secondary">Mosque</span><strong>{rMosque?.name}</strong></div>
+              <div className="flex justify-between"><span className="text-secondary">Campaign</span><strong>{rReq?.title}</strong></div>
+              <div className="flex justify-between"><span className="text-secondary">WhatsApp</span><strong>{receipt.phone || '—'}</strong></div>
+              <div className="flex justify-between"><span className="text-secondary">Preferred Method</span><strong>{receipt.paymentMethod}</strong></div>
               <div className="flex justify-between"><span className="text-secondary">Date</span><strong>{formatDate(receipt.date)}</strong></div>
-              <div className="flex justify-between" style={{ borderTop: '1px solid var(--color-border)', paddingTop: 8 }}><span>Amount</span><strong className="text-primary">{formatPKR(receipt.amount)}</strong></div>
+              <div className="flex justify-between" style={{ borderTop: '1px solid var(--color-border)', paddingTop: 8 }}><span>Requested Amount</span><strong className="text-primary">{formatPKR(receipt.amount)}</strong></div>
             </div>
             <div className="flex justify-center gap-3 flex-wrap">
-              <Link to="/requirements" className="btn btn-primary btn-sm">Browse Needs</Link>
-              <button type="button" onClick={() => setReceipt(null)} className="btn btn-outline btn-sm">New Donation</button>
+              <button type="button" onClick={() => printDonationReceipt({ donation: receipt, mosque: rMosque, requirement: rReq })} className="btn btn-primary btn-sm">
+                <Printer size={15} /> Print / Save Summary
+              </button>
+              <Link to="/donor/my-donations" className="btn btn-soft btn-sm">Track Request</Link>
+              <button type="button" onClick={() => setReceipt(null)} className="btn btn-outline btn-sm">New Request</button>
             </div>
           </div>
         </div>
@@ -103,7 +143,12 @@ export default function Donate() {
 
   return (
     <>
-      <section className="page-banner islamic-pattern-bg"><div className="container"><h1>Support a Mosque</h1><p>Submit your donation for verification and approval.</p></div></section>
+      <section className="page-banner islamic-pattern-bg">
+        <div className="container">
+          <h1>Submit a Donation Request</h1>
+          <p>Choose your amount, share your WhatsApp number, and receive verified account details after Admin approval.</p>
+        </div>
+      </section>
       <section className="section-sm">
         <div className="container">
           <div className="donate-layout">
