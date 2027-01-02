@@ -3,7 +3,7 @@ import { getAnalytics, isSupported } from 'firebase/analytics';
 import { getFirestore } from 'firebase/firestore';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 
-// Firebase configuration for MASJID CONNECT
+// Firebase configuration for AL-MINAR
 const firebaseConfig = {
   apiKey: 'AIzaSyCo5expdf53_zq60XzGT40XfTK0sSwsJWI',
   authDomain: 'mosque-s-donation.firebaseapp.com',

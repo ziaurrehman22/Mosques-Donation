@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, CheckCircle2, MessageCircle, X, Trash2, Printer } from 'lucide-react';
+import { Check, CheckCircle2, X, Trash2, Printer } from 'lucide-react';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
 import DataTable from '../../components/dashboard/DataTable';
 import Badge, { getStatusBadgeVariant } from '../../components/common/Badge';
@@ -41,7 +41,7 @@ export default function ManageDonations() {
     const bankInfo = mosque?.bankAccount
       ? `\n\n*Bank Account Details:*\nBank: ${mosque.bankAccount.bankName}\nTitle: ${mosque.bankAccount.accountTitle}\nAccount/IBAN: ${mosque.bankAccount.accountNumber}`
       : '';
-    const msg = `Assalamu Alaikum ${d.actualDonorName || d.donorName},\n\nThank you for your donation request (*${d.id}*) on *MASJID CONNECT*.\nMosque: ${mosque?.name || '—'}\nCampaign: ${req?.title || '—'}\nAmount: *${formatPKR(d.amount)}*${bankInfo}\n\nPlease share your payment screenshot here once transferred so we can confirm it and update the remaining balance. JazakAllah Khair!`;
+    const msg = `Assalamu Alaikum ${d.actualDonorName || d.donorName},\n\nThank you for your donation request (*${d.id}*) on *AL-MINAR*.\nMosque: ${mosque?.name || '—'}\nCampaign: ${req?.title || '—'}\nAmount: *${formatPKR(d.amount)}*${bankInfo}\n\nPlease share your payment screenshot here once transferred so we can confirm it and update the remaining balance. JazakAllah Khair!`;
     return buildWhatsAppUrl(d.phone, msg);
   };
 
@@ -131,8 +131,8 @@ export default function ManageDonations() {
               </button>
             )}
             {(d.status === 'Awaiting Payment' || d.status === 'Pending Approval') && waUrl && (
-              <a href={waUrl} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp btn-sm btn-icon" title="Send account on WhatsApp">
-                <MessageCircle size={14} />
+              <a href={waUrl} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp btn-sm btn-icon" title="Send account on WhatsApp" aria-label="Contact on WhatsApp">
+                <i className="fa-brands fa-whatsapp" style={{ fontSize: '1rem' }} aria-hidden="true" />
               </a>
             )}
             {d.status === 'Awaiting Payment' && (

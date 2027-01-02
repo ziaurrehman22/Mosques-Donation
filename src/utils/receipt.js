@@ -22,7 +22,7 @@ export function printDonationReceipt({ donation, mosque, requirement }) {
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Receipt ${donation.id} — MASJID CONNECT</title>
+  <title>Receipt ${donation.id} — AL-MINAR</title>
   <style>
     body { font-family: 'Inter', -apple-system, sans-serif; background: #F8F7F2; color: #1F2937; margin: 0; padding: 32px; }
     .receipt { max-width: 620px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; overflow: hidden; }
@@ -47,7 +47,7 @@ export function printDonationReceipt({ donation, mosque, requirement }) {
   <div class="receipt">
     <div class="head">
       <div>
-        <div class="brand">MASJID CONNECT</div>
+        <div class="brand">AL-MINAR</div>
         <div class="sub">${confirmed ? 'Official Donation Receipt' : 'Donation Request Summary'}</div>
       </div>
       <div class="badge">${donation.status}</div>

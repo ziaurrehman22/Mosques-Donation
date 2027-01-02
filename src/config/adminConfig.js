@@ -1,1 +1,1 @@
-export const ADMIN_PASSKEY = '123456789';
+export const ADMIN_PASSKEY = '123';

@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { Mail, MapPin, Phone } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 
 export default function Footer() {
@@ -10,7 +9,7 @@ export default function Footer() {
           <div>
             <BrandLogo variant="light" />
             <p className="text-sm mt-3" style={{ color: 'rgba(255,255,255,0.72)', maxWidth: 280 }}>
-              Connecting verified mosques with people who care across Pakistan.
+              Serving the Houses of Allah by connecting verified mosques with people who care across Pakistan.
             </p>
           </div>
           <div>
@@ -34,15 +33,15 @@ export default function Footer() {
           <div>
             <h4>Contact</h4>
             <ul className="footer-links">
-              <li className="flex items-center gap-2"><MapPin size={14} className="text-gold" /><span>Islamabad, Pakistan</span></li>
-              <li className="flex items-center gap-2"><Mail size={14} className="text-gold" /><span>support@masjidconnect.pk</span></li>
-              <li className="flex items-center gap-2"><Phone size={14} className="text-gold" /><span>+92 51 800 4421</span></li>
+              <li className="flex items-center gap-2"><i className="fa-solid fa-location-dot text-gold" aria-hidden="true" /><span>Islamabad, Pakistan</span></li>
+              <li className="flex items-center gap-2"><i className="fa-solid fa-envelope text-gold" aria-hidden="true" /><span>support@alminar.pk</span></li>
+              <li className="flex items-center gap-2"><i className="fa-solid fa-phone text-gold" aria-hidden="true" /><span>+92 51 800 4421</span></li>
             </ul>
           </div>
         </div>
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} MASJID CONNECT</span>
-          <span>Connecting Mosques With People Who Care</span>
+          <span>© {new Date().getFullYear()} AL-MINAR</span>
+          <span>Serving the Houses of Allah</span>
         </div>
       </div>
     </footer>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { MessageSquare, Send, Star, Trash2 } from 'lucide-react';
+import { MessageSquare, Send, Trash2 } from 'lucide-react';
 import Badge from '../common/Badge';
 import Button from '../common/Button';
 import EmptyState from '../common/EmptyState';
@@ -116,7 +116,7 @@ export default function OpinionsSection() {
           <span className="section-eyebrow">Community Voice</span>
           <h2 className="section-title">Share Your Opinion</h2>
           <p className="section-subtitle">
-            Read real feedback from our community or share your own thoughts, suggestions, and experience with Masjid Connect.
+            Read real feedback from our community or share your own thoughts, suggestions, and experience with Al-Minar.
           </p>
         </div>
 
@@ -162,10 +162,10 @@ export default function OpinionsSection() {
                     aria-label={`${star} star${star > 1 ? 's' : ''}`}
                     aria-pressed={rating >= star}
                   >
-                    <Star
-                      size={20}
-                      fill={rating >= star ? '#D4AF37' : 'none'}
-                      color={rating >= star ? '#D4AF37' : 'var(--color-text-secondary)'}
+                    <i
+                      className={rating >= star ? 'fa-solid fa-star' : 'fa-regular fa-star'}
+                      style={{ fontSize: '1.15rem', color: rating >= star ? '#D4AF37' : 'var(--color-text-secondary)' }}
+                      aria-hidden="true"
                     />
                   </button>
                 ))}
@@ -243,7 +243,7 @@ export default function OpinionsSection() {
                               <span>{formatDate(op.createdAt)}</span>
                               {op.rating > 0 && (
                                 <span className="flex items-center gap-1" style={{ color: '#D4AF37' }}>
-                                  <Star size={12} fill="#D4AF37" /> {op.rating}.0
+                                  <i className="fa-solid fa-star" style={{ fontSize: '0.72rem' }} aria-hidden="true" /> {op.rating}.0
                                 </span>
                               )}
                             </div>

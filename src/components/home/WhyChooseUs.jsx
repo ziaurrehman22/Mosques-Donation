@@ -13,7 +13,7 @@ export default function WhyChooseUs() {
       <div className="container">
         <div className="section-header centered">
           <span className="section-eyebrow">Built On Trust</span>
-          <h2 className="section-title">Why Masjid Connect?</h2>
+          <h2 className="section-title">Why Al-Minar?</h2>
         </div>
         <div className="grid-4 stats-grid-mobile">
           {BENEFITS.map(({ icon: Icon, title, description }) => (

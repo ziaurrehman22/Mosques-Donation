@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, ShieldCheck, HeartHandshake } from 'lucide-react';
+import { ArrowRight, HeartHandshake } from 'lucide-react';
 import { IMAGES } from '../../assets/images';
 import { useAuth } from '../../hooks/useAuth';
 import { useMosques } from '../../hooks/useMosques';
@@ -18,8 +18,8 @@ export default function Hero({ stats }) {
       <div className="container hero-cover-content">
         <div>
           <div className="hero-cover-badge">
-            <ShieldCheck size={14} />
-            <span>Verified Mosque Charity Platform</span>
+            <i className="fa-solid fa-mosque" aria-hidden="true" />
+            <span>AL-MINAR • Verified Mosque Charity</span>
           </div>
           <h1>
             Together, We Build Stronger <span>Mosques</span> and Communities

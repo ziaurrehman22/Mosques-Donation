@@ -61,7 +61,7 @@ export default function Contact() {
           <div className="card card-body flex-col gap-4 text-sm">
             <h3 style={{ fontSize: '1.05rem' }}>Reach Us</h3>
             <div className="flex items-center gap-3"><div className="benefit-icon"><MapPin size={17} /></div><span>Blue Area, Islamabad</span></div>
-            <div className="flex items-center gap-3"><div className="benefit-icon"><Mail size={17} /></div><span>support@masjidconnect.pk</span></div>
+            <div className="flex items-center gap-3"><div className="benefit-icon"><Mail size={17} /></div><span>support@alminar.pk</span></div>
             <div className="flex items-center gap-3"><div className="benefit-icon"><Phone size={17} /></div><span>+92 51 800 4421</span></div>
           </div>
         </div>

@@ -111,7 +111,8 @@ export default function Login() {
                 السَّلَامُ عَلَيْكُمْ
               </span>
               <h1 style={{ color: '#FFFFFF', fontSize: '1.9rem', marginBottom: 10 }}>
-                Masjid Connect
+                <i className="fa-solid fa-mosque" style={{ color: '#D4AF37', marginRight: 10 }} aria-hidden="true" />
+                AL-MINAR
               </h1>
               <p className="text-sm" style={{ color: 'rgba(255,255,255,0.82)', lineHeight: 1.65 }}>
                 Donors get instant access to support verified mosques. Mosque Committees can manage their mosque and publish campaigns after Admin approval.

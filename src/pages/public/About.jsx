@@ -6,7 +6,7 @@ import CallToAction from '../../components/home/CallToAction';
 export default function About() {
   return (
     <>
-      <section className="page-banner islamic-pattern-bg"><div className="container"><h1>About Masjid Connect</h1><p>Connecting Mosques With People Who Care across Pakistan.</p></div></section>
+      <section className="page-banner islamic-pattern-bg"><div className="container"><h1>About Al-Minar</h1><p>Serving the Houses of Allah across Pakistan.</p></div></section>
       <section className="section">
         <div className="container hero-grid">
           <div>

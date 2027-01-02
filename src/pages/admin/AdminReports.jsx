@@ -19,7 +19,7 @@ export default function AdminReports() {
 
   const handleExportDonations = () => {
     exportToCsv(
-      `masjid-connect-donations-${new Date().toISOString().slice(0, 10)}.csv`,
+      `al-minar-donations-${new Date().toISOString().slice(0, 10)}.csv`,
       [
         { label: 'ID', value: (d) => d.id },
         { label: 'Donor', value: (d) => d.donorName },
@@ -37,7 +37,7 @@ export default function AdminReports() {
 
   const handleExportExpenses = () => {
     exportToCsv(
-      `masjid-connect-expenses-${new Date().toISOString().slice(0, 10)}.csv`,
+      `al-minar-expenses-${new Date().toISOString().slice(0, 10)}.csv`,
       [
         { label: 'Title', value: (e) => e.title },
         { label: 'Category', value: (e) => e.category },
